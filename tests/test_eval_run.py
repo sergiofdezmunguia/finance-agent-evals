@@ -43,3 +43,14 @@ async def test_stops_on_api_error_and_resumes(tmp_path):
                              allow_paid=False, query_fn=ok, root=tmp_path / "s")  # fmt: skip
     assert [r["case"]["id"] for r in rows] == [c.id for c in cases]
     assert not any(r["run"]["is_error"] for r in rows)  # el caso cortado se repite
+
+
+def test_rescore_is_offline_and_idempotent(tmp_path):
+    from finance_agent.agent import RunRecord
+
+    case = CASES[0]
+    rec = RunRecord(question=case.question, answer=f"Gastaste {case.values[0]:.2f} €")
+    row = {"case": {"id": case.id}, "run": rec.to_dict(), "score": {}, "wall_s": 1.0}
+    out = ev.rescore([row])
+    assert out[0]["score"]["correct"] is True
+    assert ev.rescore(out)[0]["score"] == out[0]["score"]

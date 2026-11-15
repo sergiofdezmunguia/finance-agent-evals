@@ -44,14 +44,15 @@ async def test_permission_callback_denies_unlisted(options):
 async def test_run_collects_trace_and_answer(options):
     fake = script(
         [("mcp__pos__investments_overview", {"months": 7}, {"contributions": [{"plan_cents": 20000}]}),
-         ("mcp__fa__calc", {"expression": "150 + 50"}, "150 + 50 = 200")],
+         ("mcp__fa__calc", {"expression": "150 + 50"}, "150 + 50 = 200"),
+         ("StructuredOutput", PLAN_OCT, "ok")],
         PLAN_OCT,
     )  # fmt: skip
     rec = await agent.run("¿Cuánto aporté?", options, query_fn=fake)
     assert rec.answer.startswith("En octubre")
     assert [tc.short for tc in rec.tool_calls] == ["investments_overview", "calc"]
     assert '"plan_cents": 20000' in rec.tool_calls[0].result
-    assert rec.num_turns == 3 and rec.cost_usd == pytest.approx(0.0123)
+    assert rec.num_turns == 4 and rec.cost_usd == pytest.approx(0.0123)
     assert rec.api_key_source == "none"
     assert fake.calls[0]["prompt"] == "¿Cuánto aporté?"
 

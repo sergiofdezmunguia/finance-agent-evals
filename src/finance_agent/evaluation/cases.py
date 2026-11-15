@@ -21,6 +21,7 @@ class Case:
     keywords: list[list[str]] = field(default_factory=list)
     tools: list[str] = field(default_factory=list)  # alguna de estas debe usarse
     abstain: bool = False  # la respuesta correcta es «no hay datos»
+    forbidden: list[str] = field(default_factory=list)  # regex de afirmaciones erróneas
     topic: str = ""
 
 
@@ -104,7 +105,8 @@ def _cases() -> list[Case]:
         Case("plan-cambio", "¿Cambió la aportación mensual de mi plan de inversión en algún "
              "momento? ¿De cuánto a cuánto y desde qué mes?",
              [100.00, 150.00], [["world", "xf000fake001"], ["septiembre", "2026-09"]],
-             tools=["investments_overview"], topic="inversion"),
+             tools=["investments_overview"], topic="inversion",
+             forbidden=[r"(desde|a partir de)\W+(el mes de\W+)?agosto"]),
         Case("traspasos-tr", "¿Cuánto transferí de Santander a Trade Republic de mayo a "
              "octubre de 2026?",
              [eur(-sum(m.cents for m in T.search("a favor de trade republic", MONTHS)))],

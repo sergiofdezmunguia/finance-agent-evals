@@ -81,6 +81,20 @@ async def evaluate(
     return rows
 
 
+def rescore(rows: list[dict]) -> list[dict]:
+    """Vuelve a puntuar ejecuciones guardadas con los casos y la puntuación actuales (sin
+    llamar al modelo): la puntuación es determinista y se puede corregir a posteriori."""
+    cases = {c.id: c for c in CASES}
+    out = []
+    for r in rows:
+        case = cases.get(r["case"]["id"])
+        if case is None:
+            continue
+        sc = score(case, agent.RunRecord.from_dict(r["run"]))
+        out.append({**r, "case": dataclasses.asdict(case), "score": dataclasses.asdict(sc)})
+    return out
+
+
 def _pct(n: int, d: int) -> str:
     return f"{n}/{d} ({100 * n / d:.0f} %)" if d else "—"
 
@@ -118,7 +132,8 @@ def report(rows: list[dict], *, model: str) -> str:
         f"| Llamadas a herramientas por pregunta (media) | {mean([s.tool_calls for s in scores])} |",
         f"| Turnos por pregunta (media) | {mean([s.turns for s in scores])} |",
         f"| Errores de herramienta | {sum(s.tool_errors for s in scores)} |",
-        f"| Tokens entrada / salida (total) | {sum(s.input_tokens for s in scores):,} / {sum(s.output_tokens for s in scores):,} |",
+        f"| Tokens de entrada sin caché / salida (total) | {sum(s.input_tokens for s in scores):,} / {sum(s.output_tokens for s in scores):,} |",
+        f"| Tokens de contexto por pregunta (media: entrada + caché) | {mean([s.input_tokens + s.cache_read_tokens + s.cache_write_tokens for s in scores])} |",
         f"| Tokens de caché leídos / escritos | {sum(s.cache_read_tokens for s in scores):,} / {sum(s.cache_write_tokens for s in scores):,} |",
         f"| Coste equivalente en API (USD, total) | {sum(s.cost_usd for s in scores):.4f} |",
         f"| Tiempo por pregunta (s, media) | {mean([r['wall_s'] for r in rows])} |",
@@ -139,6 +154,7 @@ def report(rows: list[dict], *, model: str) -> str:
     ]  # fmt: skip
     for s in scores:
         miss = [f"{v:.2f}" for v in s.missing_values] + ["/".join(g) for g in s.missing_keywords]
+        miss += [f"afirma «{rx}»" for rx in s.forbidden_found]
         if s.run_error:
             miss.append(f"error: {s.run_error[:60]}")
         lines.append(f"| {s.case_id} | {'✓' if s.correct else '✗'} | {s.tool_calls} | "
@@ -156,7 +172,17 @@ def main() -> None:
     p.add_argument("--resume", action="store_true")
     p.add_argument("--allow-paid", action="store_true")
     p.add_argument("--rebuild-data", action="store_true", help="Regenera la base sintética")
+    p.add_argument("--report-only", action="store_true", help="Rehace report.md sin ejecutar")
     a = p.parse_args()
+    if a.report_only:
+        out = RESULTS / a.label
+        rows = rescore(_load(out / "runs.jsonl"))
+        (out / "runs.jsonl").write_text(
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8"
+        )
+        (out / "report.md").write_text(report(rows, model=a.model), encoding="utf-8")
+        print(f"Informe: {out / 'report.md'}")
+        return
     cases = CASES
     if a.only:
         wanted = set(a.only.split(","))

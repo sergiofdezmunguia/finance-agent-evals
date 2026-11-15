@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import warnings
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -58,6 +59,7 @@ PAID_AUTH_VARS = (
     "CLAUDE_CODE_USE_ANTHROPIC_AWS",
 )
 DEFAULT_MODEL = "sonnet"
+STRUCTURED_TOOL = "StructuredOutput"  # así entrega el CLI la salida con `output_format`
 
 ANSWER_SCHEMA = {
     "type": "object",
@@ -138,6 +140,9 @@ def build_options(
             return PermissionResultAllow()
         return PermissionResultDeny(message=f"Herramienta no permitida: {name}")
 
+    # `can_use_tool` es la red para lo NO listado (deniega); que lo listado no pase por él es
+    # justo lo que se quiere, así que el aviso del SDK sobra.
+    warnings.filterwarnings("ignore", message="can_use_tool will not be invoked")
     return ClaudeAgentOptions(
         model=model,
         system_prompt=system_prompt(today),
@@ -192,6 +197,12 @@ class RunRecord:
     error: str = ""
     api_error_status: int | None = None
 
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> RunRecord:
+        d = dict(d)
+        d["tool_calls"] = [ToolCall(**tc) for tc in d.get("tool_calls", [])]
+        return cls(**d)
+
     def to_dict(self) -> dict[str, Any]:
         d = self.__dict__.copy()
         d["tool_calls"] = [tc.__dict__ for tc in self.tool_calls]
@@ -230,6 +241,8 @@ async def run(
                 )
         elif isinstance(msg, AssistantMessage):
             for block in msg.content:
+                if isinstance(block, ToolUseBlock) and block.name == STRUCTURED_TOOL:
+                    continue  # la respuesta final estructurada, no una consulta
                 if isinstance(block, ToolUseBlock):
                     tc = ToolCall(block.name, dict(block.input or {}))
                     pending[block.id] = tc

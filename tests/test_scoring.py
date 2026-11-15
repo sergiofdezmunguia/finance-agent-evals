@@ -58,3 +58,12 @@ def test_abstain_case():
 def test_run_error_is_never_correct():
     s = score(CASE, _rec("200 € al plan", is_error=True, error="boom"))
     assert not s.correct and s.run_error == "boom"
+
+
+def test_forbidden_claim_fails_even_with_keywords():
+    case = Case("p", "q", [100.0, 150.0], [["septiembre"]], tools=["investments_overview"],
+                forbidden=[r"(desde|a partir de)\W+(el mes de\W+)?agosto"])  # fmt: skip
+    wrong = "Subió de 100 € a 150 € con efecto desde **agosto**; septiembre ya fue completo."
+    right = "Subió de 100 € a 150 € desde septiembre; en agosto aún eran 100 €."
+    assert not score(case, _rec(wrong)).correct
+    assert score(case, _rec(right)).correct

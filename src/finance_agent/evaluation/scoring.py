@@ -65,6 +65,7 @@ class Score:
     keywords_ok: bool
     missing_values: list[float] = field(default_factory=list)
     missing_keywords: list[list[str]] = field(default_factory=list)
+    forbidden_found: list[str] = field(default_factory=list)
     expected_tool_used: bool = False
     pos_calls: int = 0
     distinct_sources: int = 0
@@ -103,6 +104,7 @@ def score(case: Case, rec: RunRecord) -> Score:
         missing_values = [v for v in case.values if not has_value(found, v)]
         numeric_ok = not missing_values
     missing_kw = [g for g in case.keywords if not any(norm(k) in t for k in g)]
+    wrong = [rx for rx in case.forbidden if re.search(rx, t)]
 
     pos_calls = [tc for tc in rec.tool_calls if tc.name.startswith(f"mcp__{POS}__")]
     sources = {(tc.short, tuple(sorted((k, str(v)) for k, v in tc.input.items())))
@@ -116,11 +118,12 @@ def score(case: Case, rec: RunRecord) -> Score:
     u = rec.usage or {}
     return Score(
         case_id=case.id,
-        correct=numeric_ok and not missing_kw and not rec.is_error,
+        correct=numeric_ok and not missing_kw and not wrong and not rec.is_error,
         numeric_ok=numeric_ok,
         keywords_ok=not missing_kw,
         missing_values=missing_values,
         missing_keywords=missing_kw,
+        forbidden_found=wrong,
         expected_tool_used=any(tc.short in case.tools for tc in pos_calls) if case.tools else True,
         pos_calls=len(pos_calls),
         distinct_sources=len(sources),
