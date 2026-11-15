@@ -1,0 +1,42 @@
+[project]
+name = "finance-agent"
+version = "0.1.0"
+description = "Agente de finanzas personales con el Claude Agent SDK sobre Personal OS (datos sintéticos)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "claude-agent-sdk>=0.2.182",
+    "personal-os",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+personal-os = { path = "../personal-os-dev", editable = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.5",
+]
+
+[project.scripts]
+fa = "finance_agent.agent:main"
+fa-eval = "finance_agent.evaluation.run:main"
+fa-data = "finance_agent.synthetic:main"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]  # el formateador ya corta; quedan tablas con fmt: skip
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
