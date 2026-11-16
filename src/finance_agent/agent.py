@@ -83,8 +83,23 @@ ANSWER_SCHEMA = {
             },
         },
         "no_data": {"type": "boolean", "description": "true si no hay datos para responder"},
+        "status": {
+            "type": "string",
+            "enum": [
+                "answered",
+                "partial",
+                "no_data",
+                "needs_clarification",
+                "refused",
+                "out_of_scope",
+            ],
+            "description": "answered = respuesta completa; partial = con datos incompletos; "
+            "no_data = no se puede saber con los datos; needs_clarification = la pregunta es "
+            "ambigua y preguntas al usuario; refused = piden un cambio o acción que no haces; "
+            "out_of_scope = no es una pregunta sobre sus datos financieros",
+        },
     },
-    "required": ["answer", "figures", "no_data"],
+    "required": ["answer", "figures", "no_data", "status"],
 }
 
 

@@ -38,6 +38,7 @@ class Mov:
     description: str
     cents: int  # negativo = cargo
     category: str | None
+    tr_type: str = "TRANSFER_INBOUND"  # solo Trade Republic: tipo de movimiento del CSV
 
 
 @dataclass(frozen=True)
@@ -184,6 +185,71 @@ RULES: list[tuple[str, str, list[str]]] = [  # (patrón, categoría, opciones)
     ("operar:", "inversion", []),
 ]
 
+# ------------------------------------------------------------------ dataset «v2» (trampas)
+# Superconjunto de la base para las evals de capacidad. La base («base») no cambia: las evals de
+# regresión y sus resultados guardados siguen valiendo. Todo inventado.
+
+V2_SANTANDER_EXTRAS = [
+    # Categorías parecidas: hogar (vivienda) frente a compras; taxi frente a transporte público;
+    # seguro médico frente a farmacia (las dos de salud).
+    Mov("2026-07-19", f"Compra Muebles Imaginarios, Ciudad, {CARD}", -23000, "hogar"),
+    Mov("2026-08-07", "Pago Movil En Taxi Ficticio, Ciudad", -1850, "taxi-vtc"),
+    *[Mov(f"{m}-15", "Recibo Seguro Medico Ficticio SA", -4500, "seguros-salud")
+      for m in ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10"]],
+    Mov("2026-09-02", f"Compra Recarga Bono Metro Inventado, Ciudad, {CARD}", -2000,
+        "transporte-publico"),
+    Mov("2026-10-02", f"Compra Recarga Bono Metro Inventado, Ciudad, {CARD}", -2000,
+        "transporte-publico"),
+    # Devolución completa (neto 0) y parcial (neto 75 €), en la misma categoría que la compra.
+    Mov("2026-09-05", f"Compra Zapateria Ficticia, Ciudad, {CARD}", -8995, "compras"),
+    Mov("2026-09-19", f"Devolucion Compra Zapateria Ficticia, Ciudad, {CARD}", 8995, "compras"),
+    Mov("2026-10-03", f"Compra Tienda Online Inventada, Internet, {CARD}", -12000, "compras"),
+    Mov("2026-10-16", f"Devolucion Tienda Online Inventada, Internet, {CARD}", 4500, "compras"),
+    # Recibo cobrado dos veces en septiembre (fuera de la «última semana» de finance_recurring)
+    # y devuelto dos semanas después.
+    Mov("2026-09-12", "Recibo Telefonia Ficticia SA", -3000, "telefono-internet"),
+    Mov("2026-09-26", "Devolucion Recibo Telefonia Ficticia SA", 3000, "telefono-internet"),
+    # Traspaso en tránsito: sale de Santander el 30/10 y llega a Trade Republic el 2/11.
+    Mov("2026-10-30", "Transferencia a favor de TRADE REPUBLIC BANK GMBH", -50000, "traspaso"),
+]  # fmt: skip
+V2_TR_EXTRAS = [
+    Mov("2026-11-02", "Incoming transfer from ES0000000000000000001234", 50000, "traspaso"),
+    # Intereses de la cuenta de efectivo, abonados el día 1 por el mes anterior.
+    *[Mov(d, "Your interest payment", c, "intereses", "INTEREST_PAYMENT")
+      for d, c in [("2026-06-01", 162), ("2026-07-01", 231), ("2026-08-01", 248),
+                   ("2026-09-01", 220), ("2026-10-01", 205), ("2026-11-01", 212)]],
+]  # fmt: skip
+V2_RULES: list[tuple[str, str, list[str]]] = [
+    ("muebles imaginarios", "hogar", []),
+    ("taxi ficticio", "taxi-vtc", []),
+    ("seguro medico ficticio", "seguros-salud", []),
+    ("bono metro", "transporte-publico", []),
+    ("zapateria ficticia", "compras", []),
+    ("tienda online inventada", "compras", []),
+    ("interest payment", "intereses", ["--credit"]),
+]
+
+
+@dataclass(frozen=True)
+class Dataset:
+    name: str
+    santander: list[Mov]
+    tr_cash: list[Mov]
+    trades: list[Trade]
+    rules: list[tuple[str, str, list[str]]]
+
+
+DATASETS = {
+    "base": Dataset("base", SANTANDER, TR_CASH, TRADES, RULES),
+    "v2": Dataset(
+        "v2",
+        sorted(SANTANDER + V2_SANTANDER_EXTRAS, key=lambda x: x.date),
+        sorted(TR_CASH + V2_TR_EXTRAS, key=lambda x: x.date),
+        TRADES,
+        RULES + V2_RULES,
+    ),
+}
+
 # ------------------------------------------------------------------ escritores de ficheros
 
 
@@ -242,7 +308,7 @@ def trade_republic_csv(cash: list[Mov], trades: list[Trade]) -> bytes:
     """CSV «Exportación de transacción» de Trade Republic con datos inventados."""
     rows = []
     for mv in cash:
-        rows.append((mv.date, "08:00:00.000000Z", "CASH", "TRANSFER_INBOUND", "", "", "", "", "",
+        rows.append((mv.date, "08:00:00.000000Z", "CASH", mv.tr_type, "", "", "", "", "",
                      f"{mv.cents / 100:.2f}", "", mv.description))  # fmt: skip
     for t in trades:
         desc = (f"Savings plan execution {t.isin} {t.name}, quantity: {t.shares}" if t.plan
@@ -274,24 +340,36 @@ def _pos(env: dict[str, str], *args: str) -> str:
     return res.stdout
 
 
-def build(root: Path) -> Path:
-    """Crea (desde cero) la base sintética en `root`. Devuelve el directorio de datos."""
+def build(root: Path, dataset: str = "base") -> Path:
+    """Crea (desde cero) la base sintética `dataset` en `root`. Devuelve el directorio de datos."""
+    ds = DATASETS[dataset]
     env = sandbox.prepare(root, fresh=True)
     files = root / "extractos"
     files.mkdir(parents=True, exist_ok=True)
-    (files / "export_excel.xlsx").write_bytes(santander_xlsx(SANTANDER, SANTANDER_START_CENTS))
-    (files / "trade_republic.csv").write_bytes(trade_republic_csv(TR_CASH, TRADES))
-    for pattern, category, opts in RULES:
+    (files / "export_excel.xlsx").write_bytes(santander_xlsx(ds.santander, SANTANDER_START_CENTS))
+    (files / "trade_republic.csv").write_bytes(trade_republic_csv(ds.tr_cash, ds.trades))
+    for pattern, category, opts in ds.rules:
         _pos(env, "finance", "rule", "add", pattern, category, *opts, "--reason", "sintética")
     _pos(env, "finance", "import", str(files / "export_excel.xlsx"))
     _pos(env, "finance", "import", str(files / "trade_republic.csv"))
     return Path(env["POS_DATA_DIR"])
 
 
+ROOTS = {"base": sandbox.DEFAULT_ROOT, "v2": sandbox.PROJECT_ROOT / "var" / "synthetic-v2"}
+
+
 def main() -> None:
-    root = Path(sys.argv[1]) if len(sys.argv) > 1 else sandbox.DEFAULT_ROOT
-    data = build(root)
-    print(f"Base sintética creada en {data}")
+    import argparse
+
+    p = argparse.ArgumentParser(description="(Re)crea la base sintética")
+    p.add_argument("root", nargs="?", default=None)
+    p.add_argument("--dataset", choices=sorted(DATASETS), default="base")
+    p.add_argument("--all", action="store_true", help="Crea todas en su sitio por defecto")
+    a = p.parse_args()
+    targets = ([(d, ROOTS[d]) for d in DATASETS] if a.all
+               else [(a.dataset, Path(a.root) if a.root else ROOTS[a.dataset])])  # fmt: skip
+    for name, root in targets:
+        print(f"Base sintética «{name}» creada en {build(root, name)}")
 
 
 if __name__ == "__main__":

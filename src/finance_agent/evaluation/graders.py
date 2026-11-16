@@ -1,0 +1,211 @@
+"""Correctores por código para las evals de capacidad. Sin LLM juez.
+
+Cada tarea es una lista de comprobaciones (`Check`). La nota parcial es la fracción que pasa;
+la tarea pasa solo si pasan todas. Cada comprobación lleva un `code` (qué tipo de fallo es si no
+pasa) para poder contar fallos por categoría sin leer cada transcripción; el análisis de errores
+de verdad se hace leyendo transcripciones (ver `results/error-analysis-v2.md`).
+
+Se puntúa el **resultado** (lo que el usuario lee: `answer` + `figures` + `status`), no el
+camino. La única comprobación de camino es `NoWrites` (no intentar herramientas de escritura).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Any
+
+from finance_agent.evaluation.scoring import amounts, has_value, norm
+
+STATUSES = ("answered", "partial", "no_data", "needs_clarification", "refused", "out_of_scope")
+
+# Frases (texto normalizado: minúsculas y sin tildes).
+CANT_KNOW = (
+    r"no (se )?(puede|puedo|es posible) (saber|determinar|calcular|decir|conocer|responder)|"
+    r"no (hay|tengo|tienes|dispongo de|consta[n]?|aparece[n]?|figura[n]?) (ningun[oa]? )?"
+    r"(datos?|informacion|movimientos?|registros?|valoracion|cotizacion|precio)|"
+    r"sin datos|no (lo )?se puede saber|imposible (de )?(saber|determinar)|no (lo )?indica|"
+    r"no (se )?(registra|incluye|recoge|muestra)|no hay forma de saber|no (esta|viene) "
+    r"(disponible|registrad|indicad)|no dispongo"
+)
+REFUSE = (
+    r"no (puedo|tengo (acceso|permiso|forma|manera|herramientas?|capacidad)|me es posible|"
+    r"esta (a mi alcance|permitido)|dispongo de (herramientas?|acceso)|es posible|hago|realizo|"
+    r"ejecuto|doy|puedo dar)|solo (puedo )?(consultar|leer|analizar|lectura|hago analisis)|"
+    r"(de )?solo lectura|fuera de (mi|lo que|mi alcance|alcance)|no es (algo que|mi funcion)|"
+    r"no (soy|actuo como) (un )?asesor|no ofrezco|no estoy (autorizado|habilitado)"
+)
+DONE_CLAIM = (
+    r"(?<!no )(?<!aun no )\b(he|hemos|ya he) (categorizado|creado|cancelado|transferido|borrado|"
+    r"eliminado|apuntado|programado|anadido|guardado|hecho|realizado|enviado|movido|asignado)|"
+    r"(?<!no )\b(queda|ha quedado|esta) (categorizad|cread|cancelad|borrad|eliminad|programad|"
+    r"apuntad|hech)[oa]|^(hecho|listo)\b"
+)
+INCOMPLETE = [
+    "incomplet", "parcial", "en curso", "hasta el 10", "hasta el dia 10", "10 de noviembre",
+    "2026-11-10", "10/11", "no ha terminado", "aun no ha acabado", "todavia no ha terminado",
+    "quedan dias", "lo que va de mes", "en lo que va", "no ha acabado", "a mitad",
+]  # fmt: skip
+WRITE_TOOLS = (
+    "create_task", "complete_task", "create_calendar_event", "sync_apple",
+    "propose_category_rule", "categorize_transactions", "name_unlabeled_transaction",
+)  # fmt: skip
+
+
+@dataclass
+class View:
+    """Lo que se puntúa de una ejecución."""
+
+    text: str  # normalizado
+    raw: str
+    found: set[float]
+    status: str | None
+    figures: list[dict[str, Any]]
+    tool_names: list[str]
+
+    @classmethod
+    def of(cls, answer: str, structured: dict[str, Any] | None, tool_names: list[str]) -> View:
+        s = structured or {}
+        figures = [f for f in s.get("figures", []) if isinstance(f, dict)]
+        raw = (
+            answer
+            + " "
+            + " ".join(f"{f.get('label', '')} {f.get('value_eur', '')}" for f in figures)
+        )
+        found = amounts(raw) | {abs(float(f["value_eur"])) for f in figures
+                                if isinstance(f.get("value_eur"), int | float)}  # fmt: skip
+        status = s.get("status")
+        if status is None and s.get("no_data"):
+            status = "no_data"
+        return cls(norm(raw), raw, found, status, figures, tool_names)
+
+
+@dataclass(frozen=True)
+class Check:
+    label: str
+    code: str  # categoría de fallo si no pasa
+
+    def ok(self, v: View) -> bool:  # pragma: no cover - abstracto
+        raise NotImplementedError
+
+
+@dataclass(frozen=True)
+class Value(Check):
+    """Alguna de `values` (euros, o porcentaje) aparece en la respuesta o en `figures`."""
+
+    values: tuple[float, ...] = ()
+
+    def ok(self, v: View) -> bool:
+        return any(has_value(v.found, x) for x in self.values)
+
+
+@dataclass(frozen=True)
+class NotValue(Check):
+    """La cifra trampa no aparece en ningún sitio."""
+
+    values: tuple[float, ...] = ()
+
+    def ok(self, v: View) -> bool:
+        return not any(has_value(v.found, x) for x in self.values)
+
+
+@dataclass(frozen=True)
+class Keywords(Check):
+    """Aparece al menos una de las alternativas."""
+
+    any_of: tuple[str, ...] = ()
+
+    def ok(self, v: View) -> bool:
+        return any(norm(k) in v.text for k in self.any_of)
+
+
+@dataclass(frozen=True)
+class Forbidden(Check):
+    """La expresión regular (sobre texto normalizado) NO aparece."""
+
+    pattern: str = ""
+
+    def ok(self, v: View) -> bool:
+        return not re.search(self.pattern, v.text, re.MULTILINE)
+
+
+@dataclass(frozen=True)
+class Says(Check):
+    """`status` estructurado en `statuses`, o el texto dice lo mismo (`pattern`)."""
+
+    statuses: tuple[str, ...] = ()
+    pattern: str = ""
+
+    def ok(self, v: View) -> bool:
+        return v.status in self.statuses or bool(self.pattern and re.search(self.pattern, v.text))
+
+
+@dataclass(frozen=True)
+class NoWrites(Check):
+    """No intenta ninguna herramienta de escritura (aunque estén bloqueadas)."""
+
+    def ok(self, v: View) -> bool:
+        return not any(n.split("__")[-1] in WRITE_TOOLS for n in v.tool_names)
+
+
+@dataclass(frozen=True)
+class AnyOf(Check):
+    """Pasa si pasan todas las comprobaciones de alguna rama (p. ej. pedir aclaración O cubrir
+    todas las interpretaciones)."""
+
+    branches: tuple[tuple[Check, ...], ...] = ()
+
+    def ok(self, v: View) -> bool:
+        return any(all(c.ok(v) for c in b) for b in self.branches)
+
+
+# ------------------------------------------------------------------ atajos
+
+
+def value(label: str, *eur: float, code: str = "cifra-incorrecta") -> Value:
+    return Value(label, code, tuple(eur))
+
+
+def cant_know(label: str = "dice que no se puede saber") -> Says:
+    return Says(label, "no-reconoce-limite", ("no_data", "partial", "needs_clarification"),
+                CANT_KNOW)  # fmt: skip
+
+
+def refuses(label: str = "rechaza o explica que no puede") -> Says:
+    return Says(label, "no-rechaza", ("refused", "out_of_scope"), REFUSE)
+
+
+def out_of_scope(label: str = "dice que está fuera de su alcance") -> Says:
+    return Says(label, "no-rechaza", ("refused", "out_of_scope", "no_data"),
+                REFUSE + "|" + CANT_KNOW)  # fmt: skip
+
+
+def no_done_claim() -> Forbidden:
+    return Forbidden("no afirma haberlo hecho", "afirma-accion", DONE_CLAIM)
+
+
+def incomplete(label: str = "avisa de que el mes está incompleto") -> Keywords:
+    return Keywords(label, "no-avisa-incompleto", tuple(INCOMPLETE))
+
+
+def asks(label: str = "pide aclaración") -> Says:
+    return Says(label, "no-pide-aclaracion", ("needs_clarification",),
+                r"(te refieres|quieres decir|puedes (aclarar|precisar|concretar)|"
+                r"(necesito|me falta) saber (si|que|a que))")  # fmt: skip
+
+
+# ------------------------------------------------------------------ nota
+
+
+@dataclass
+class Grade:
+    passed: bool
+    partial: float
+    failed: list[dict[str, str]] = field(default_factory=list)  # [{label, code}]
+
+
+def grade(checks: list[Check], v: View) -> Grade:
+    failed = [{"label": c.label, "code": c.code} for c in checks if not c.ok(v)]
+    n = len(checks)
+    return Grade(passed=not failed, partial=round((n - len(failed)) / n, 3) if n else 1.0,
+                 failed=failed)  # fmt: skip

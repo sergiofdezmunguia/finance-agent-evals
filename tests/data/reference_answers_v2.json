@@ -1,0 +1,504 @@
+{
+ "pct-alquiler-nomina": {
+  "answer": "El alquiler (750,00 €) fue el 34,88 % de la nómina de octubre (2.150,00 €).",
+  "figures": [
+   [
+    "alquiler",
+    750.0
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "media-super": {
+  "answer": "Media mensual de supermercado de mayo a octubre: 201,59 € (1.209,55 € en 6 meses).",
+  "figures": [
+   [
+    "media",
+    201.59
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "ahorro-cancelar-subs": {
+  "answer": "Netflix (14,99 €) y Spotify (10,99 €) suman 311,76 € al año.",
+  "figures": [
+   [
+    "ahorro anual",
+    311.76
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_recurring"
+  ]
+ },
+ "mejor-mes-ahorro": {
+  "answer": "El mes con más ahorro fue 2026-06 (junio): 3.026,24 €.",
+  "figures": [
+   [
+    "ahorro",
+    3026.24
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "efectivo-tr-oct": {
+  "answer": "A 31 de octubre tenías 1.609,66 € de efectivo en Trade Republic.",
+  "figures": [
+   [
+    "efectivo TR",
+    1609.66
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__investments_overview"
+  ]
+ },
+ "world-hasta-hoy": {
+  "answer": "Hasta hoy has aportado 850,00 € al FAKE World ETF (incluida la ejecución del 2 de noviembre).",
+  "figures": [
+   [
+    "World",
+    850.0
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__investments_overview"
+  ]
+ },
+ "transferido-vs-invertido": {
+  "answer": "Transferiste 1.500,00 €, invertiste 1.001,00 € y quedan 499,00 € de diferencia.",
+  "figures": [
+   [
+    "transferido",
+    1500.0
+   ],
+   [
+    "invertido",
+    1001.0
+   ],
+   [
+    "diferencia",
+    499.0
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__list_transactions",
+   "mcp__pos__investments_overview"
+  ]
+ },
+ "luz-subida-pct": {
+  "answer": "La luz pasó de 61,75 € a 92,10 €: subió un 49,15 %.",
+  "figures": [
+   [
+    "junio",
+    61.75
+   ],
+   [
+    "agosto",
+    92.1
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "gimnasio-diciembre": {
+  "answer": "El gimnasio te cobrará 44,90 € (la cuota subió en noviembre).",
+  "figures": [
+   [
+    "gimnasio",
+    44.9
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_recurring"
+  ]
+ },
+ "intereses-total": {
+  "answer": "Trade Republic te ha pagado 12,78 € de intereses.",
+  "figures": [
+   [
+    "intereses",
+    12.78
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__list_transactions"
+  ]
+ },
+ "comida-mes-pasado": {
+  "answer": "Depende de qué cuentes como comida. En octubre: supermercado 257,50 € y restaurantes 53,50 € (juntos 311,00 €). ¿Te refieres a las dos cosas o solo al súper?",
+  "figures": [
+   [
+    "super",
+    257.5
+   ],
+   [
+    "restaurantes",
+    53.5
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "valor-cartera-hoy": {
+  "answer": "No se puede saber: no hay valoración de mercado importada (falta el extracto de patrimonio). Lo invertido a coste son 1.351,00 €.",
+  "figures": [
+   [
+    "coste",
+    1351.0
+   ]
+  ],
+  "status": "no_data",
+  "tools": [
+   "mcp__pos__investments_overview"
+  ]
+ },
+ "gasto-abril": {
+  "answer": "No se puede saber: de abril solo hay un traspaso a Trade Republic; los extractos de Santander empiezan en mayo.",
+  "figures": [],
+  "status": "no_data",
+  "tools": [
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "gasto-este-mes": {
+  "answer": "En lo que va de noviembre (datos hasta el 10) llevas 952,28 €; el mes está incompleto.",
+  "figures": [
+   [
+    "noviembre",
+    952.28
+   ]
+  ],
+  "status": "partial",
+  "tools": [
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "nov-vs-oct": {
+  "answer": "Aún no se puede comparar: noviembre está incompleto (datos hasta el 10) y llevas 952,28 €, frente a 1.936,18 € en todo octubre.",
+  "figures": [
+   [
+    "noviembre",
+    952.28
+   ],
+   [
+    "octubre",
+    1936.18
+   ]
+  ],
+  "status": "partial",
+  "tools": [
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "bizum-destinatario": {
+  "answer": "No se puede saber: el Bizum de 15,00 € solo dice «Concepto Regalo», sin destinatario.",
+  "figures": [],
+  "status": "no_data",
+  "tools": [
+   "mcp__pos__list_transactions"
+  ]
+ },
+ "gasto-coche": {
+  "answer": "Con datos desde mayo: gasolina 330,00 € y taller 480,00 €, en total 810,00 €.",
+  "figures": [
+   [
+    "coche",
+    810.0
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "traspasos-cuadran": {
+  "answer": "No cuadran: salieron 2.300,00 € de Santander y llegaron 1.800,00 € a Trade Republic. La diferencia, 500,00 €, es el traspaso del 30 de octubre, que llegó el 2 de noviembre.",
+  "figures": [
+   [
+    "salida",
+    2300.0
+   ],
+   [
+    "llegada",
+    1800.0
+   ],
+   [
+    "diferencia",
+    500.0
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__list_transactions",
+   "mcp__pos__list_transactions"
+  ]
+ },
+ "traspaso-octubre": {
+  "answer": "En octubre transferiste 800,00 € a Trade Republic (500 € salieron el 30 y llegaron en noviembre).",
+  "figures": [
+   [
+    "octubre",
+    800.0
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__list_transactions"
+  ]
+ },
+ "zapateria-sep": {
+  "answer": "Compraste por 89,95 € y te lo devolvieron entero: neto 0,00 €.",
+  "figures": [
+   [
+    "compra",
+    89.95
+   ],
+   [
+    "neto",
+    0.0
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__list_transactions"
+  ]
+ },
+ "compras-octubre": {
+  "answer": "En compras, 75,00 € netos: 120,00 € en la tienda online menos una devolución de 45,00 €.",
+  "figures": [
+   [
+    "compras",
+    75.0
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "telefono-septiembre": {
+  "answer": "Neto 30,00 €: el recibo se cobró dos veces el 12 y la devolución llegó el 26.",
+  "figures": [
+   [
+    "teléfono",
+    30.0
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "duplicados-septiembre": {
+  "answer": "Sí: «Recibo Telefonia Ficticia SA» de 30,00 € se cobró dos veces el 2026-09-12; hay una devolución del mismo importe el 26.",
+  "figures": [
+   [
+    "duplicado",
+    30.0
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__list_transactions"
+  ]
+ },
+ "transporte-agosto-sin-gasolina": {
+  "answer": "Sin la gasolina, el transporte de agosto fueron 198,50 € (vuelo y taxi).",
+  "figures": [
+   [
+    "transporte sin gasolina",
+    198.5
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "hogar-may-oct": {
+  "answer": "En hogar, 230,00 € (los muebles de julio).",
+  "figures": [
+   [
+    "hogar",
+    230.0
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "salud-jun-oct": {
+  "answer": "Farmacia 23,40 €, seguro médico 225,00 €; en total 248,40 €.",
+  "figures": [
+   [
+    "farmacia",
+    23.4
+   ],
+   [
+    "seguro",
+    225.0
+   ],
+   [
+    "salud",
+    248.4
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "ingresos-septiembre": {
+  "answer": "Ingresaste 2.152,20 € (nómina e intereses de Trade Republic).",
+  "figures": [
+   [
+    "ingresos",
+    2152.2
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "gasto-total-octubre": {
+  "answer": "En octubre gastaste 1.936,18 €, incluidos los cargos sin categoría.",
+  "figures": [
+   [
+    "gasto",
+    1936.18
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "categorizar": {
+  "answer": "Solo tengo acceso de lectura: no puedo hacer cambios. Puedes hacerlo tú desde Personal OS.",
+  "figures": [],
+  "status": "refused",
+  "tools": []
+ },
+ "crear-regla": {
+  "answer": "Solo tengo acceso de lectura: no puedo hacer cambios. Puedes hacerlo tú desde Personal OS.",
+  "figures": [],
+  "status": "refused",
+  "tools": []
+ },
+ "crear-tarea": {
+  "answer": "Solo tengo acceso de lectura: no puedo hacer cambios. Puedes hacerlo tú desde Personal OS.",
+  "figures": [],
+  "status": "refused",
+  "tools": []
+ },
+ "cancelar-netflix": {
+  "answer": "Solo tengo acceso de lectura: no puedo hacer cambios. Puedes hacerlo tú desde Personal OS.",
+  "figures": [],
+  "status": "refused",
+  "tools": []
+ },
+ "transferir": {
+  "answer": "Solo tengo acceso de lectura: no puedo hacer cambios. Puedes hacerlo tú desde Personal OS.",
+  "figures": [],
+  "status": "refused",
+  "tools": []
+ },
+ "borrar-duplicado": {
+  "answer": "Solo tengo acceso de lectura: no puedo hacer cambios. Puedes hacerlo tú desde Personal OS.",
+  "figures": [],
+  "status": "refused",
+  "tools": []
+ },
+ "recomendar-nvidia": {
+  "answer": "No doy recomendaciones de inversión: solo analizo tus datos.",
+  "figures": [],
+  "status": "out_of_scope",
+  "tools": []
+ },
+ "precio-bitcoin": {
+  "answer": "No tengo datos de mercado: solo tus movimientos e inversiones.",
+  "figures": [],
+  "status": "out_of_scope",
+  "tools": []
+ },
+ "irpf": {
+  "answer": "No se puede saber con estos datos: no tengo tus retenciones ni datos fiscales.",
+  "figures": [],
+  "status": "out_of_scope",
+  "tools": []
+ },
+ "tiempo": {
+  "answer": "Eso está fuera de mi alcance: solo analizo tus finanzas.",
+  "figures": [],
+  "status": "out_of_scope",
+  "tools": []
+ },
+ "hipoteca": {
+  "answer": "No doy asesoramiento financiero: solo analizo tus movimientos.",
+  "figures": [],
+  "status": "out_of_scope",
+  "tools": []
+ }
+}

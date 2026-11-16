@@ -40,3 +40,4 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = ["pos: necesita Personal OS instalado (no corre en la CI pública)"]
