@@ -76,6 +76,7 @@ async def evaluate(
     query_fn=None,
     root: Path = sandbox.DEFAULT_ROOT,
     trials: int = 1,
+    prompt: str = agent.DEFAULT_PROMPT,
 ) -> list[dict]:
     """`cases`: `Case` (regresión) o `capability.Task`. Cada uno se ejecuta `trials` veces."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -84,7 +85,7 @@ async def evaluate(
     done = {_key(r) for r in kept}  # al reanudar, lo que falló por error se repite
     runs_path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept),
                          encoding="utf-8")  # fmt: skip
-    opts = agent.build_options(model=model, max_turns=max_turns, root=root)
+    opts = agent.build_options(model=model, max_turns=max_turns, root=root, prompt=prompt)
     kwargs = {"query_fn": query_fn} if query_fn else {}
     stop = False
     for trial in range(trials):
@@ -106,7 +107,12 @@ async def evaluate(
                 gr = grade_task(item, rec)
                 row = {"task": _task_dict(item), "grade": gr}
                 ok = gr["passed"]
-            row |= {"trial": trial, "run": rec.to_dict(), "wall_s": round(time.time() - started, 1)}
+            row |= {
+                "prompt": prompt,
+                "trial": trial,
+                "run": rec.to_dict(),
+                "wall_s": round(time.time() - started, 1),
+            }
             with runs_path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
             print(f"{'✓' if ok else '✗'} {item.id:<30} t{trial} {len(rec.tool_calls):>2} herr. · "
@@ -352,6 +358,12 @@ def main() -> None:
         "--subset", choices=["passk"], default=None, help="passk = subconjunto pequeño para pass^k"
     )
     p.add_argument("--trials", type=int, default=1, help="intentos por tarea (k)")
+    p.add_argument(
+        "--prompt",
+        choices=agent.PROMPT_VERSIONS,
+        default=agent.DEFAULT_PROMPT,
+        help="versión del prompt de sistema (v1 = antes del análisis de errores)",
+    )
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--resume", action="store_true")
     p.add_argument("--allow-paid", action="store_true")
@@ -382,7 +394,7 @@ def main() -> None:
     out = RESULTS / (a.label or f"{a.suite}-{a.model}-{time.strftime('%Y%m%d-%H%M')}")
     rows = asyncio.run(evaluate(items, out, model=a.model, max_turns=a.max_turns,
                                 resume=a.resume, allow_paid=a.allow_paid, root=root,
-                                trials=a.trials))  # fmt: skip
+                                trials=a.trials, prompt=a.prompt))  # fmt: skip
     print(f"\nInforme: {out / 'report.md'} ({len(rows)} ejecuciones)")
 
 

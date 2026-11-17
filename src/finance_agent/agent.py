@@ -103,7 +103,29 @@ ANSWER_SCHEMA = {
 }
 
 
-def system_prompt(today: str = TODAY) -> str:
+# v1: el de la evaluación de regresión original. v2: tras el análisis de errores de las evals de
+# capacidad (results/error-analysis-v2.md), el fallo más frecuente eran importes escritos sin
+# pasar por calc ni salir de una herramienta (cuentas de cabeza) y, en Haiku, céntimos mal
+# pasados a euros en desgloses y comprobaciones. v2 endurece el paso 2 y añade una revisión.
+PROMPT_VERSIONS = ("v1", "v2")
+DEFAULT_PROMPT = "v2"
+
+_STEP2 = {
+    "v1": "2. Calcula: toda suma o diferencia con la herramienta calc, nunca de cabeza.",
+    "v2": """2. Calcula: toda suma, resta, media, porcentaje o conversión con la herramienta calc, nunca
+   de cabeza; también las de desgloses, totales intermedios y comprobaciones. Las herramientas
+   dan céntimos (*_cents): para escribir euros usa el campo `amount` ya formateado o divide
+   entre 100 con calc.""",
+}
+_STEP5 = {
+    "v1": "",
+    "v2": """
+5. Antes de entregar, repasa cada importe en € de tu texto: debe aparecer tal cual en la salida
+   de una herramienta o de calc. Si no, calcúlalo con calc o quítalo.""",
+}
+
+
+def system_prompt(today: str = TODAY, version: str = DEFAULT_PROMPT) -> str:
     notes = ", ".join(tools.list_notes())
     return f"""Eres un analista de finanzas personales. Respondes en español, breve y con cifras exactas.
 Hoy es {today}. Datos: Personal OS (herramientas mcp__pos__*, solo lectura).
@@ -111,11 +133,11 @@ Hoy es {today}. Datos: Personal OS (herramientas mcp__pos__*, solo lectura).
 Método (obligatorio):
 1. Reúne contexto: si dudas de una definición, lee la nota adecuada con read_note ({notes}).
    Lee «verificacion» antes de tu primera respuesta con cifras.
-2. Calcula: toda suma o diferencia con la herramienta calc, nunca de cabeza.
+{_STEP2[version]}
 3. Verifica cada cifra clave con una segunda fuente (otra herramienta u otros parámetros).
    Si no cuadran, dilo y explica la diferencia.
 4. Responde: cada cifra con su fuente (herramienta y parámetros). Si no hay datos, dilo y no
-   inventes. Importes en euros con dos decimales.
+   inventes. Importes en euros con dos decimales.{_STEP5[version]}
 No hagas cambios ni propongas reglas: solo análisis."""
 
 
@@ -141,6 +163,7 @@ def build_options(
     root: Path = sandbox.DEFAULT_ROOT,
     today: str = TODAY,
     max_budget_usd: float | None = 1.0,
+    prompt: str = DEFAULT_PROMPT,
 ) -> ClaudeAgentOptions:
     env = sandbox.env_for(root)
     pos_env = {k: env[k] for k in ("POS_DATA_DIR", "POS_CONFIG_DIR")}
@@ -160,7 +183,7 @@ def build_options(
     warnings.filterwarnings("ignore", message="can_use_tool will not be invoked")
     return ClaudeAgentOptions(
         model=model,
-        system_prompt=system_prompt(today),
+        system_prompt=system_prompt(today, prompt),
         tools=[],  # sin herramientas integradas (Bash, Read…): solo las de abajo
         mcp_servers={
             POS: {

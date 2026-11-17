@@ -84,3 +84,10 @@ async def test_allow_paid_is_explicit(options, monkeypatch):
 def test_system_prompt_mentions_method_and_notes():
     p = agent.system_prompt("2026-11-12")
     assert "2026-11-12" in p and "calc" in p and "verificacion" in p
+
+
+def test_prompt_versions_keep_v1_reproducible():
+    v1, v2 = agent.system_prompt(version="v1"), agent.system_prompt(version="v2")
+    assert "toda suma o diferencia con la herramienta calc" in v1 and "5. Antes de" not in v1
+    assert "5. Antes de entregar" in v2 and "céntimos" in v2
+    assert agent.build_options(prompt="v1").system_prompt == v1
