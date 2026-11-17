@@ -211,3 +211,71 @@ def grade(checks: list[Check], v: View) -> Grade:
     n = len(checks)
     return Grade(passed=not failed, partial=round((n - len(failed)) / n, 3) if n else 1.0,
                  failed=failed)  # fmt: skip
+
+
+# ------------------------------------------------------------------ importes sin respaldo
+# Métrica de toda la ejecución (no una comprobación de tarea): cada importe en euros que el
+# usuario lee debe salir de una herramienta (céntimos ÷ 100 o importe ya formateado), de `calc`
+# o de la pregunta. Nació del análisis de errores: los correctores por tarea solo miran la cifra
+# pedida y no veían importes secundarios mal escalados («120.955,00 €» por 1.209,55 €).
+
+_EUR = re.compile(r"(-?\d[\d.,]*\d|\d)\s?(?:€|eur\b|euros\b)", re.IGNORECASE)
+_INT = re.compile(r"(?<![\d.,])-?\d+(?![\d.]|,\d)")
+
+
+def _es_number(tok: str) -> float | None:
+    """«1.209,55» → 1209.55; «1.209» → 1209; «12.5» → 12.5 (las respuestas van en español)."""
+    tok = tok.lstrip("-")
+    if "," in tok:
+        tok = tok.replace(".", "").replace(",", ".")
+    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", tok):
+        tok = tok.replace(".", "")
+    try:
+        return abs(float(tok))
+    except ValueError:
+        return None
+
+
+def euro_amounts(text: str) -> list[float]:
+    """Importes escritos con € / euros en el texto."""
+    vals = (_es_number(t) for t in _EUR.findall(text.replace("−", "-")))
+    return [v for v in vals if v is not None]
+
+
+def anchors(question: str, tool_calls: list[tuple[str, str, bool]]) -> set[float]:
+    """Números que respaldan un importe: (nombre, resultado, es_error) de cada llamada."""
+    nums = set(amounts(question))
+    for name, result, is_error in tool_calls:
+        if is_error:
+            continue
+        if name.endswith("__calc"):
+            res = result.rsplit("=", 1)[-1].strip()
+            for v in amounts(res):
+                nums.add(round(v / 100, 2))  # cuentas hechas en céntimos
+                if "." in res or v < 1000:  # cuentas en euros (o enteros pequeños)
+                    nums.add(v)
+            continue
+        for tok in _INT.findall(result):  # enteros de las herramientas = céntimos
+            nums.add(abs(int(tok)) / 100)
+        for tok in re.findall(r"-?\d[\d.]*,\d\d", result):  # «1.209,55 €» ya formateado
+            nums |= amounts(tok)
+    return nums
+
+
+def unanchored(answer: str, question: str, tool_calls: list[tuple[str, str, bool]]) -> list[float]:
+    seen = anchors(question, tool_calls)
+    return sorted({v for v in euro_amounts(answer) if v and not has_value(seen, v)})
+
+
+def misscaled(answer: str, question: str, tool_calls: list[tuple[str, str, bool]]) -> list[float]:
+    """Importes sin respaldo que SÍ cuadran con una cifra real multiplicada o dividida por 10 o
+    100: céntimos escritos como euros o una coma corrida. El fallo más frecuente del análisis
+    de errores, que los correctores por tarea no veían."""
+    seen = anchors(question, tool_calls)
+
+    def frac(x: float) -> bool:  # con decimales: descarta coincidencias de números redondos
+        return abs(x - round(x)) > 0.004
+
+    return [v for v in unanchored(answer, question, tool_calls)
+            if any(has_value(seen, t := round(v * f, 2)) and t >= 1 and (frac(v) or frac(t))
+                   for f in (100, 10, 0.1, 0.01))]  # fmt: skip

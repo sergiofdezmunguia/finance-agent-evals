@@ -27,7 +27,7 @@ from typing import Any
 from finance_agent import agent, sandbox, synthetic
 from finance_agent.evaluation import capability
 from finance_agent.evaluation.cases import CASES, Case
-from finance_agent.evaluation.graders import View, grade
+from finance_agent.evaluation.graders import View, grade, misscaled, unanchored
 from finance_agent.evaluation.scoring import Score, score
 
 RESULTS = sandbox.PROJECT_ROOT / "results"
@@ -52,7 +52,12 @@ def grade_task(task: capability.Task, rec: agent.RunRecord) -> dict[str, Any]:
     if rec.is_error:
         g.passed, g.failed = False, [*g.failed, {"label": "error de ejecución", "code": "error"}]
     stats = score(Case(task.id, task.question, tools=[]), rec)  # tokens, herramientas, anclaje
+    loose = unanchored(rec.answer, rec.question,
+                       [(tc.name, tc.result, tc.is_error) for tc in rec.tool_calls])  # fmt: skip
     return {"passed": g.passed, "partial": g.partial, "failed": g.failed, "status": v.status,
+            "unanchored_eur": loose,
+            "misscaled_eur": misscaled(rec.answer, rec.question,
+                                       [(tc.name, tc.result, tc.is_error) for tc in rec.tool_calls]),
             **{k: getattr(stats, k) for k in (
                 "tool_calls", "tool_errors", "turns", "used_calc", "cross_checked", "figures",
                 "grounded_figures", "input_tokens", "output_tokens", "cache_read_tokens",
@@ -267,6 +272,8 @@ def report_capability(rows: list[dict], *, model: str) -> str:
         f"| Herramientas / turnos por ejecución (media) | {mean([g['tool_calls'] for g in grades])} / {mean([g['turns'] for g in grades])} |",
         f"| Usa `calc` | {_pct(sum(g['used_calc'] for g in grades), n)} |",
         f"| Cifras declaradas ancladas en salidas de herramientas | {_pct(sum(g['grounded_figures'] for g in grades), sum(g['figures'] for g in grades))} |",
+        f"| Ejecuciones con importes en € sin respaldo (herramienta, `calc` o pregunta) | {_pct(sum(bool(g.get('unanchored_eur')) for g in grades), n)} |",
+        f"| Ejecuciones con importes mal escalados (×/÷ 10 o 100 de una cifra real) | {_pct(sum(bool(g.get('misscaled_eur')) for g in grades), n)} |",
         f"| Errores de herramienta / de ejecución | {sum(g['tool_errors'] for g in grades)} / {sum(bool(g['run_error']) for g in grades)} |",
         f"| Contexto por ejecución (tokens, media) | {mean([g['input_tokens'] + g['cache_read_tokens'] + g['cache_write_tokens'] for g in grades], '.0f')} |",
         f"| Coste equivalente en API (USD, total) | {sum(g['cost_usd'] for g in grades):.4f} |",

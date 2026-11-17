@@ -1,4 +1,4 @@
-# Evals de capacidad (v2) — modelo `haiku`
+# Evals de capacidad (v2) — modelo `claude-haiku-5-5`
 
 Dataset sintético «v2» (hoy = 2026-11-12): la base más trampas. 40 tareas × 1 intento(s) = 40 ejecuciones. Corrección por código (sin LLM juez); nota parcial = fracción de comprobaciones que pasan.
 
@@ -11,6 +11,8 @@ Dataset sintético «v2» (hoy = 2026-11-12): la base más trampas. 40 tareas ×
 | Herramientas / turnos por ejecución (media) | 6.2 / 8.2 |
 | Usa `calc` | 30/40 (75 %) |
 | Cifras declaradas ancladas en salidas de herramientas | 105/116 (91 %) |
+| Ejecuciones con importes en € sin respaldo (herramienta, `calc` o pregunta) | 16/40 (40 %) |
+| Ejecuciones con importes mal escalados (×/÷ 10 o 100 de una cifra real) | 4/40 (10 %) |
 | Errores de herramienta / de ejecución | 1 / 0 |
 | Contexto por ejecución (tokens, media) | 39405 |
 | Coste equivalente en API (USD, total) | 0.1484 |

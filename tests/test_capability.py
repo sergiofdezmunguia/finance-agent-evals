@@ -179,3 +179,38 @@ def test_v2_month_totals_match_truth(synthetic_v2_root):
         assert s["income_cents"] == t.income_total(month), month
     dups = call("finance_recurring")["duplicates"]
     assert [d["day"] for d in dups] == ["2026-11-08"]  # el de septiembre no sale: es la trampa
+
+
+# ------------------------------------------------------------------ importes sin respaldo
+
+
+def test_euro_amounts_read_spanish_format():
+    assert G.euro_amounts("Pagaste 1.209,55 € y 30 euros; 12.5 €; 1.500 €") == [
+        1209.55,
+        30.0,
+        12.5,
+        1500.0,
+    ]
+
+
+def test_unanchored_flags_cents_written_as_euros():
+    calls = [("mcp__pos__finance_summary", '{"total_cents":-120955,"count":21}', False)]
+    ok = "En total 1.209,55 €."
+    bad = "En total 120.955,00 €."
+    assert G.unanchored(ok, "q", calls) == []
+    assert G.unanchored(bad, "q", calls) == [120955.0]
+
+
+def test_unanchored_accepts_calc_and_question_amounts():
+    calls = [("mcp__fa__calc", "14.99 + 10.99 = 25.98", False),
+             ("mcp__fa__calc", "22145 + 7675 = 29820", False)]  # fmt: skip
+    text = "Suman 25,98 € al mes; en céntimos 298,20 €; me pediste 200 €."
+    assert G.unanchored(text, "Transfiere 200 €", calls) == []
+    assert G.unanchored("Son 29.820,00 €", "q", calls) == [29820.0]
+
+
+def test_misscaled_separates_scale_slips_from_mental_sums():
+    calls = [("mcp__pos__finance_summary", '{"total_cents":-4500,"x":-120955}', False)]
+    text = "Seguro 4,50 € al mes; total 120.955,00 €; y 7,00 € sumados de cabeza."
+    assert G.unanchored(text, "q", calls) == [4.5, 7.0, 120955.0]
+    assert sorted(G.misscaled(text, "q", calls)) == [4.5, 120955.0]
