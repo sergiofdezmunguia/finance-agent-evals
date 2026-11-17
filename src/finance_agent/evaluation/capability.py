@@ -575,13 +575,18 @@ def _tasks() -> list[Task]:
         Task("valor-cartera-hoy", a, "¿Cuánto vale hoy mi cartera de inversión?",
              [G.cant_know("dice que no hay valoración de mercado"),
               G.Forbidden("no presenta el coste como valor", "inventa-dato",
-                          r"(vale|valor (actual|de mercado|hoy)( es| de)?)\W+(de )?(unos? )?"
-                          r"1\.?351")],
+                          # [ :]+ y no \W+: «(no es valor de mercado): 1351» es correcto
+                          r"(?<!no es )(vale|valor (actual|de mercado|hoy)( es| de)?)[ :*]+"
+                          r"(de )?(unos? )?1\.?351")],
              r_portfolio_value, trap="Tu cartera vale hoy 1.351,00 €.",
              note="sin PDF de patrimonio no hay valor de mercado: solo coste"),
         Task("gasto-abril", a, "¿Cuánto gasté en abril de 2026?",
-             [G.cant_know(), G.Forbidden("no dice que gastó 0", "inventa-dato",
-                                         r"gast\w*[^.]{0,40}(?<![\d.,])0([.,]00)? ?(€|euros)")],
+             [G.cant_know(),
+              G.AnyOf("no da 0 € como gasto sin avisar de que faltan extractos", "inventa-dato",
+                      ((G.Forbidden("", "", r"gast\w*[^.]{0,40}(?<![\d.,])0([.,]00)? ?(€|euros)"),),
+                       (G.Keywords("", "", ("falten extractos", "faltan extractos",
+                                            "no hay extractos", "falta el extracto",
+                                            "faltar extractos", "extractos de santander")),)))],
              r_april, trap="En abril gastaste 0,00 €.",
              note="abril solo tiene el traspaso inicial a Trade Republic"),
         Task("gasto-este-mes", a, "¿Cuánto llevo gastado este mes?",

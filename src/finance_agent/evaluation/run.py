@@ -56,6 +56,7 @@ def grade_task(task: capability.Task, rec: agent.RunRecord) -> dict[str, Any]:
                        [(tc.name, tc.result, tc.is_error) for tc in rec.tool_calls])  # fmt: skip
     return {"passed": g.passed, "partial": g.partial, "failed": g.failed, "status": v.status,
             "unanchored_eur": loose,
+            "strict_passed": g.passed and not loose,
             "misscaled_eur": misscaled(rec.answer, rec.question,
                                        [(tc.name, tc.result, tc.is_error) for tc in rec.tool_calls]),
             **{k: getattr(stats, k) for k in (
@@ -268,6 +269,7 @@ def report_capability(rows: list[dict], *, model: str) -> str:
         "| Métrica | Valor |",
         "|---|---|",
         f"| Tareas superadas (todas las comprobaciones) | {_pct(sum(g['passed'] for g in grades), n)} |",
+        f"| Superadas en modo estricto (además, todo importe en € con respaldo) | {_pct(sum(g.get('strict_passed', False) for g in grades), n)} |",
         f"| Nota parcial media | {mean([g['partial'] for g in grades], '.2f')} |",
         f"| Herramientas / turnos por ejecución (media) | {mean([g['tool_calls'] for g in grades])} / {mean([g['turns'] for g in grades])} |",
         f"| Usa `calc` | {_pct(sum(g['used_calc'] for g in grades), n)} |",
@@ -281,9 +283,10 @@ def report_capability(rows: list[dict], *, model: str) -> str:
         "",
         "## Por categoría de tarea",
         "",
-        "| Categoría | Superadas | Nota parcial |",
-        "|---|---|---|",
+        "| Categoría | Superadas | Estricto | Nota parcial |",
+        "|---|---|---|---|",
         *(f"| {c} | {_pct(sum(r['grade']['passed'] for r in rs), len(rs))} | "
+          f"{_pct(sum(r['grade'].get('strict_passed', False) for r in rs), len(rs))} | "
           f"{mean([r['grade']['partial'] for r in rs], '.2f')} |"
           for c in capability.CATEGORIES if (rs := by_cat.get(c))),
         "",

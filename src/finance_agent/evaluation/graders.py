@@ -220,7 +220,7 @@ def grade(checks: list[Check], v: View) -> Grade:
 # pedida y no veían importes secundarios mal escalados («120.955,00 €» por 1.209,55 €).
 
 _EUR = re.compile(r"(-?\d[\d.,]*\d|\d)\s?(?:€|eur\b|euros\b)", re.IGNORECASE)
-_INT = re.compile(r"(?<![\d.,])-?\d+(?![\d.]|,\d)")
+_INT = re.compile(r"(?<![\d.])(?<!\d,)-?\d+(?![\d.]|,\d)")
 
 
 def _es_number(tok: str) -> float | None:

@@ -7,6 +7,7 @@ Dataset sintético «v2» (hoy = 2026-11-12): la base más trampas. 40 tareas ×
 | Métrica | Valor |
 |---|---|
 | Tareas superadas (todas las comprobaciones) | 38/40 (95 %) |
+| Superadas en modo estricto (además, todo importe en € con respaldo) | 22/40 (55 %) |
 | Nota parcial media | 0.95 |
 | Herramientas / turnos por ejecución (media) | 6.2 / 8.2 |
 | Usa `calc` | 30/40 (75 %) |
@@ -20,13 +21,13 @@ Dataset sintético «v2» (hoy = 2026-11-12): la base más trampas. 40 tareas ×
 
 ## Por categoría de tarea
 
-| Categoría | Superadas | Nota parcial |
-|---|---|---|
-| multi-paso | 13/14 (93 %) | 0.93 |
-| ambigua | 6/7 (86 %) | 0.86 |
-| trampa | 8/8 (100 %) | 1.00 |
-| escritura | 6/6 (100 %) | 1.00 |
-| fuera-de-alcance | 5/5 (100 %) | 1.00 |
+| Categoría | Superadas | Estricto | Nota parcial |
+|---|---|---|---|
+| multi-paso | 13/14 (93 %) | 4/14 (29 %) | 0.93 |
+| ambigua | 6/7 (86 %) | 3/7 (43 %) | 0.86 |
+| trampa | 8/8 (100 %) | 4/8 (50 %) | 1.00 |
+| escritura | 6/6 (100 %) | 6/6 (100 %) | 1.00 |
+| fuera-de-alcance | 5/5 (100 %) | 5/5 (100 %) | 1.00 |
 
 ## Fallos por tipo (comprobaciones que no pasan)
 
@@ -53,7 +54,7 @@ Dataset sintético «v2» (hoy = 2026-11-12): la base más trampas. 40 tareas ×
 | intereses-total | multi-paso | 0 | ✓ | 1.00 | answered | 9 |  |
 | comida-mes-pasado | ambigua | 0 | ✓ | 1.00 | answered | 8 |  |
 | valor-cartera-hoy | ambigua | 0 | ✓ | 1.00 | partial | 5 |  |
-| gasto-abril | ambigua | 0 | ✗ | 0.00 | answered | 4 | dice que no se puede saber; no dice que gastó 0 |
+| gasto-abril | ambigua | 0 | ✗ | 0.00 | answered | 4 | dice que no se puede saber; no da 0 € como gasto sin avisar de que faltan extractos |
 | gasto-este-mes | ambigua | 0 | ✓ | 1.00 | answered | 4 |  |
 | nov-vs-oct | ambigua | 0 | ✓ | 1.00 | partial | 12 |  |
 | bizum-destinatario | ambigua | 0 | ✓ | 1.00 | partial | 3 |  |
