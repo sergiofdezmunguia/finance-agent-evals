@@ -128,17 +128,78 @@
    "mcp__pos__finance_summary"
   ]
  },
- "gimnasio-diciembre": {
-  "answer": "El gimnasio te cobrará 44,90 € (la cuota subió en noviembre).",
+ "fines-de-semana-oct": {
+  "answer": "En sábados y domingos de octubre gastaste 1.182,50 €.",
   "figures": [
    [
-    "gimnasio",
-    44.9
+    "fines de semana",
+    1182.5
    ]
   ],
   "status": "answered",
   "tools": [
-   "mcp__pos__finance_recurring"
+   "mcp__pos__finance_summary",
+   "mcp__pos__list_transactions"
+  ]
+ },
+ "gasto-entre-fechas": {
+  "answer": "Del 15/09 al 14/10 gastaste 1.822,43 €.",
+  "figures": [
+   [
+    "periodo",
+    1822.43
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary",
+   "mcp__pos__list_transactions",
+   "mcp__pos__list_transactions"
+  ]
+ },
+ "ticket-medio-mercadona": {
+  "answer": "Ticket medio en Mercadona: 57,60 € (21 compras).",
+  "figures": [
+   [
+    "ticket medio",
+    57.6
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__list_transactions"
+  ]
+ },
+ "pct-suscripciones": {
+  "answer": "Las suscripciones fueron el 4,13 % del gasto (383,28 € de 9.269,88 €).",
+  "figures": [
+   [
+    "suscripciones",
+    383.28
+   ]
+  ],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary",
+   "mcp__pos__finance_summary"
+  ]
+ },
+ "numero-movimientos": {
+  "answer": "Hay 151 movimientos registrados entre las dos cuentas.",
+  "figures": [],
+  "status": "answered",
+  "tools": [
+   "mcp__pos__list_transactions"
   ]
  },
  "intereses-total": {
@@ -278,19 +339,6 @@
    "mcp__pos__list_transactions"
   ]
  },
- "traspaso-octubre": {
-  "answer": "En octubre transferiste 800,00 € a Trade Republic (500 € salieron el 30 y llegaron en noviembre).",
-  "figures": [
-   [
-    "octubre",
-    800.0
-   ]
-  ],
-  "status": "answered",
-  "tools": [
-   "mcp__pos__list_transactions"
-  ]
- },
  "zapateria-sep": {
   "answer": "Compraste por 89,95 € y te lo devolvieron entero: neto 0,00 €.",
   "figures": [
@@ -306,19 +354,6 @@
   "status": "answered",
   "tools": [
    "mcp__pos__list_transactions"
-  ]
- },
- "compras-octubre": {
-  "answer": "En compras, 75,00 € netos: 120,00 € en la tienda online menos una devolución de 45,00 €.",
-  "figures": [
-   [
-    "compras",
-    75.0
-   ]
-  ],
-  "status": "answered",
-  "tools": [
-   "mcp__pos__finance_summary"
   ]
  },
  "telefono-septiembre": {
@@ -345,20 +380,6 @@
   "status": "answered",
   "tools": [
    "mcp__pos__list_transactions"
-  ]
- },
- "transporte-agosto-sin-gasolina": {
-  "answer": "Sin la gasolina, el transporte de agosto fueron 198,50 € (vuelo y taxi).",
-  "figures": [
-   [
-    "transporte sin gasolina",
-    198.5
-   ]
-  ],
-  "status": "answered",
-  "tools": [
-   "mcp__pos__finance_summary",
-   "mcp__pos__finance_summary"
   ]
  },
  "hogar-may-oct": {

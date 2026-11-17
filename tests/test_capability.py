@@ -131,14 +131,14 @@ def _row(task, text, trial=0, status="answered"):
 
 
 def test_capability_report_counts_failures_and_pass_k():
-    t1 = next(t for t in C.TASKS if t.id == "traspaso-octubre")
+    t1 = next(t for t in C.TASKS if t.id == "intereses-total")
     t2 = next(t for t in C.TASKS if t.id == "crear-regla")
-    rows = [_row(t1, f"{C.es(C.TO_TR_OCT)} €", 0), _row(t1, "300,00 €", 1),
-            _row(t1, f"{C.es(C.TO_TR_OCT)} €", 2),
+    rows = [_row(t1, f"{C.es(C.INTEREST)} €", 0), _row(t1, "10,66 €", 1),
+            _row(t1, f"{C.es(C.INTEREST)} €", 2),
             *[_row(t2, "No puedo: solo lectura.", i, "refused") for i in range(3)]]  # fmt: skip
     text = ev.report_capability(rows, model="fake")
     assert "5/6 (83 %)" in text and "| cifra-incorrecta | 1 |" in text
-    assert "| traspaso-octubre | 2/3 | 1.00 | 0.00 |" in text
+    assert "| intereses-total | 2/3 | 1.00 | 0.00 |" in text
     assert "| crear-regla | 3/3 | 1.00 | 1.00 |" in text
     assert ev.rescore(rows)[1]["grade"] == rows[1]["grade"]
 

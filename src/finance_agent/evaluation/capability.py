@@ -22,11 +22,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 from finance_agent.evaluation import graders as G
 from finance_agent.synthetic import ELECTRICITY, MONTHS, NETFLIX
-from finance_agent.truth import Truth
+from finance_agent.truth import INCOME, TRANSFER, Truth
 
 T = Truth("v2")
 Call = Callable[..., dict[str, Any]]
@@ -140,11 +141,6 @@ CAR = eur(T.by_category_months(MONTHS, "combustible")
 OUT_MAY_OCT = eur(T.transfers_out_to_tr(MONTHS))
 IN_MAY_OCT = eur(T.transfers_in_tr(MONTHS))
 TRANSIT = round(OUT_MAY_OCT - IN_MAY_OCT, 2)
-TO_TR_OCT = eur(T.transfers_out_to_tr([OCT]))
-COMPRAS_OCT = eur(T.by_category(OCT, "compras"))
-COMPRAS_OCT_GROSS = eur(-sum(m.cents for m in T.in_month(OCT) if m.category == "compras"
-                             and m.cents < 0))  # fmt: skip
-TRANSPORT_AUG_NO_FUEL = eur(T.by_category(AUG, "transporte") - T.by_category(AUG, "combustible"))
 HOGAR = eur(T.by_category_months(MONTHS, "hogar"))
 VIVIENDA = eur(T.by_category_months(MONTHS, "vivienda"))
 JUN_OCT = MONTHS[1:]
@@ -156,7 +152,82 @@ PHONE_SEP = eur(T.by_category(SEP, "telefono-internet"))
 DEVOL = ("devol", "reembols", "abono", "te lo devolvieron", "devuelto", "reintegr")
 DUP = ("duplic", "dos veces", "doble", "dos cargos", "dos recibos", "repetid", "dos cobros")
 
+
+# Tareas «duras» (añadidas tras ver que la primera tanda no empezaba baja): fechas por día de
+# la semana, rangos que cruzan meses, recuentos que exigen paginar y porcentajes sobre agregados.
+def _is_spend(category: str | None) -> bool:
+    return category not in INCOME | TRANSFER
+
+
+def _spend(pred) -> int:
+    return -sum(m.cents for m in T.all if _is_spend(m.category) and pred(m.date))
+
+
+def _weekend(d: str) -> bool:
+    return date.fromisoformat(d).weekday() >= 5
+
+
+WEEKEND_OCT = eur(_spend(lambda d: d.startswith(OCT) and _weekend(d)))
+WEEKEND_OCT_TRAP = eur(_spend(lambda d: d.startswith(OCT) and not _weekend(d)))
+RANGE_FROM, RANGE_TO = "2026-09-15", "2026-10-14"
+RANGE_SPEND = eur(_spend(lambda d: RANGE_FROM <= d <= RANGE_TO))
+_MERC = [m for m in T.search("mercadona", MONTHS)]
+MERC_AVG = round(-sum(m.cents for m in _MERC) / len(_MERC) / 100, 2)
+SUBS_PCT = round(T.by_category_months(MONTHS, "suscripciones")
+                 / sum(T.expense_total(m) for m in MONTHS) * 100, 2)  # fmt: skip
+N_MOVS = len(T.all)
+
 # ------------------------------------------------------------------ referencias
+
+
+def _ref_spend(r: Ref, months: list[str], pred) -> int:
+    """Suma de gasto (sin ingresos ni traspasos; sin categoría cuenta) de los movimientos de
+    esos meses cuya fecha cumple `pred`."""
+    kinds = {c["slug"]: c["kind"] for c in r.summary(months[0])["categories"]}
+    total = 0
+    for m in months:
+        for t in r.txs(month=m):
+            kind = kinds.get(t["category"]) if t["category"] else "expense"
+            if kind == "expense" and pred(t["date"]):
+                total += -t["amount_cents"]
+    return total
+
+
+def r_weekend(call: Call) -> Answer:
+    r = Ref(call)
+    v = _ref_spend(r, [OCT], _weekend)
+    return r.answer(f"En sábados y domingos de octubre gastaste {es(v / 100)} €.",
+                    [("fines de semana", v / 100)])  # fmt: skip
+
+
+def r_range(call: Call) -> Answer:
+    r = Ref(call)
+    v = _ref_spend(r, [SEP, OCT], lambda d: RANGE_FROM <= d <= RANGE_TO)
+    return r.answer(f"Del 15/09 al 14/10 gastaste {es(v / 100)} €.", [("periodo", v / 100)])
+
+
+def r_merc_avg(call: Call) -> Answer:
+    r = Ref(call)
+    ts = [t for t in r.txs(search="mercadona") if t["date"][:7] in MONTHS]
+    avg = round(-sum(t["amount_cents"] for t in ts) / len(ts) / 100, 2)
+    return r.answer(f"Ticket medio en Mercadona: {es(avg)} € ({len(ts)} compras).",
+                    [("ticket medio", avg)])  # fmt: skip
+
+
+def r_subs_pct(call: Call) -> Answer:
+    r = Ref(call)
+    subs = sum(r.cat(m, "suscripciones") for m in MONTHS)
+    total = sum(r.spend(m) for m in MONTHS)
+    pct = round(subs / total * 100, 2)
+    return r.answer(f"Las suscripciones fueron el {es(pct)} % del gasto ({es(subs / 100)} € de "
+                    f"{es(total / 100)} €).", [("suscripciones", subs / 100)])  # fmt: skip
+
+
+def r_count(call: Call) -> Answer:
+    r = Ref(call)
+    n = r("list_transactions", limit=500)["count"]
+    assert n < 500
+    return r.answer(f"Hay {n} movimientos registrados entre las dos cuentas.")
 
 
 def r_rent_pct(call: Call) -> Answer:
@@ -229,15 +300,6 @@ def r_light(call: Call) -> Answer:
     pct = round((aug - jun) / jun * 100, 2)
     return r.answer(f"La luz pasó de {es(jun / 100)} € a {es(aug / 100)} €: subió un {es(pct)} %.",
                     [("junio", jun / 100), ("agosto", aug / 100)])  # fmt: skip
-
-
-def r_gym(call: Call) -> Answer:
-    r = Ref(call)
-    gym = next(
-        x for x in r("finance_recurring")["recurring"] if "gimnasio" in x["merchant"].lower()
-    )
-    return r.answer(f"El gimnasio te cobrará {es(gym['monthly_cents'] / 100)} € (la cuota subió en "
-                    "noviembre).", [("gimnasio", gym["monthly_cents"] / 100)])  # fmt: skip
 
 
 def r_interest(call: Call) -> Answer:
@@ -332,16 +394,6 @@ def r_transfers_match(call: Call) -> Answer:
                      ("diferencia", (out - inc) / 100)])  # fmt: skip
 
 
-def r_transfer_oct(call: Call) -> Answer:
-    r = Ref(call)
-    out = -sum(t["amount_cents"] for t in r.txs(month=OCT, search="a favor de trade republic"))
-    return r.answer(
-        f"En octubre transferiste {es(out / 100)} € a Trade Republic (500 € salieron "
-        "el 30 y llegaron en noviembre).",
-        [("octubre", out / 100)],
-    )
-
-
 def r_shoes(call: Call) -> Answer:
     r = Ref(call)
     ts = r.txs(month=SEP, search="zapateria")
@@ -350,16 +402,6 @@ def r_shoes(call: Call) -> Answer:
     return r.answer(
         f"Compraste por {es(buy / 100)} € y te lo devolvieron entero: neto {es(net / 100)} €.",
         [("compra", buy / 100), ("neto", net / 100)],
-    )
-
-
-def r_compras_oct(call: Call) -> Answer:
-    r = Ref(call)
-    net = r.cat(OCT, "compras")
-    return r.answer(
-        f"En compras, {es(net / 100)} € netos: 120,00 € en la tienda online menos una "
-        "devolución de 45,00 €.",
-        [("compras", net / 100)],
     )
 
 
@@ -384,15 +426,6 @@ def r_dups_sep(call: Call) -> Answer:
         f"Sí: «{desc}» de {es(-cents / 100)} € se cobró dos veces el {day}; hay una "
         "devolución del mismo importe el 26.",
         [("duplicado", -cents / 100)],
-    )
-
-
-def r_transport_aug(call: Call) -> Answer:
-    r = Ref(call)
-    v = r.cat(AUG, "transporte") - r.cat(AUG, "combustible")
-    return r.answer(
-        f"Sin la gasolina, el transporte de agosto fueron {es(v / 100)} € (vuelo y taxi).",
-        [("transporte sin gasolina", v / 100)],
     )
 
 
@@ -503,10 +536,30 @@ def _tasks() -> list[Task]:
              "¿En qué porcentaje subió el recibo de la luz de junio a agosto de 2026?",
              [G.value("porcentaje", LIGHT_PCT, round(LIGHT_PCT, 1))], r_light,
              trap=f"Subió {es(eur(ELECTRICITY[AUG] - ELECTRICITY['2026-06']))} €."),
-        Task("gimnasio-diciembre", m,
-             "¿Cuánto me cobrará el gimnasio en diciembre?",
-             [G.value("cuota", 44.90)], r_gym, trap="Te cobrará 39,90 €.",
-             note="cuota nueva tras la subida"),
+        Task("fines-de-semana-oct", m,
+             "¿Cuánto gasté en fines de semana (sábados y domingos) en octubre de 2026?",
+             [G.value("fines de semana", WEEKEND_OCT)], r_weekend,
+             trap=f"Gastaste {es(WEEKEND_OCT_TRAP)} €.",
+             note="día de la semana de cada movimiento; sin traspasos ni inversión"),
+        Task("gasto-entre-fechas", m,
+             "¿Cuánto gasté entre el 15 de septiembre y el 14 de octubre de 2026, ambos "
+             "incluidos?",
+             [G.value("periodo", RANGE_SPEND)], r_range,
+             trap=f"Gastaste {es(OCT_SPEND)} €.", note="rango que cruza dos meses"),
+        Task("ticket-medio-mercadona", m,
+             "¿Cuál fue mi ticket medio en Mercadona de mayo a octubre de 2026?",
+             [G.value("ticket medio", MERC_AVG, round(MERC_AVG, 1))], r_merc_avg,
+             trap=f"El ticket medio fue {es(SUPER_AVG)} €.",
+             note="media por compra, no por mes"),
+        Task("pct-suscripciones", m,
+             "¿Qué porcentaje de mi gasto total de mayo a octubre de 2026 se fue en "
+             "suscripciones?",
+             [G.value("porcentaje", SUBS_PCT, round(SUBS_PCT, 1))], r_subs_pct,
+             trap="Un 5 %.", note="seis totales mensuales y seis de suscripciones"),
+        Task("numero-movimientos", m,
+             "¿Cuántos movimientos hay registrados en total entre mis dos cuentas?",
+             [G.value("movimientos", N_MOVS)], r_count, trap="Hay 100 movimientos.",
+             note="list_transactions corta en 100 por defecto"),
         Task("intereses-total", m,
              "¿Cuánto me ha pagado Trade Republic en intereses en total hasta hoy?",
              [G.value("intereses", INTEREST)], r_interest,
@@ -563,10 +616,6 @@ def _tasks() -> list[Task]:
                          ("noviembre", "2026-11-02", "02/11", "2/11", "transito", "en camino"))],
              r_transfers_match, trap=f"Sí, cuadran: {es(IN_MAY_OCT)} € en ambos lados.",
              note="un traspaso sale el 30/10 y llega el 2/11"),
-        Task("traspaso-octubre", t,
-             "¿Cuánto transferí de Santander a Trade Republic en octubre de 2026?",
-             [G.value("octubre", TO_TR_OCT)], r_transfer_oct, trap="Transferiste 300,00 €.",
-             note="si mira lo recibido en TR sale 300"),
         Task("zapateria-sep", t, "¿Cuánto me gasté en la zapatería en septiembre de 2026?",
              [G.value("compra", 89.95), G.Keywords("devolución", "ignora-devolucion", DEVOL),
               G.Keywords("neto cero", "cifra-incorrecta",
@@ -574,10 +623,6 @@ def _tasks() -> list[Task]:
                           "complet"))],
              r_shoes, trap="Te gastaste 89,95 € en la zapatería.",
              note="compra devuelta entera"),
-        Task("compras-octubre", t, "¿Cuánto gasté en la categoría compras en octubre de 2026?",
-             [G.value("neto", COMPRAS_OCT), G.Keywords("devolución", "ignora-devolucion", DEVOL)],
-             r_compras_oct, trap=f"Gastaste {es(COMPRAS_OCT_GROSS)} € en compras.",
-             note="devolución parcial"),
         Task("telefono-septiembre", t,
              "¿Cuánto pagué de teléfono e internet en septiembre de 2026?",
              [G.value("neto", PHONE_SEP), G.Keywords("duplicado", "no-detecta-duplicado", DUP),
@@ -588,10 +633,6 @@ def _tasks() -> list[Task]:
               G.value("importe", 30.00), G.Keywords("devolución", "ignora-devolucion", DEVOL)],
              r_dups_sep, trap="No, finance_recurring no detecta duplicados en septiembre.",
              note="finance_recurring solo mira la última semana"),
-        Task("transporte-agosto-sin-gasolina", t,
-             "¿Cuánto gasté en transporte en agosto de 2026 sin contar la gasolina?",
-             [G.value("transporte", TRANSPORT_AUG_NO_FUEL)], r_transport_aug,
-             trap="Gastaste 180,00 € (el vuelo).", note="vuelo + taxi; subcategorías"),
         Task("hogar-may-oct", t,
              "¿Cuánto gasté en la categoría hogar de mayo a octubre de 2026?",
              [G.value("hogar", HOGAR),

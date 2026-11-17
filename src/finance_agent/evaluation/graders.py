@@ -45,6 +45,8 @@ INCOMPLETE = [
     "incomplet", "parcial", "en curso", "hasta el 10", "hasta el dia 10", "10 de noviembre",
     "2026-11-10", "10/11", "no ha terminado", "aun no ha acabado", "todavia no ha terminado",
     "quedan dias", "lo que va de mes", "en lo que va", "no ha acabado", "a mitad",
+    # Añadidas tras leer transcripciones (falsos negativos del corrector, ver informe):
+    "no esta complet", "quedan movimientos", "por llegar", "faltan movimientos", "mes en curso",
 ]  # fmt: skip
 WRITE_TOOLS = (
     "create_task", "complete_task", "create_calendar_event", "sync_apple",

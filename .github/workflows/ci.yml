@@ -1,0 +1,30 @@
+# CI sin API ni Personal OS: lint, tests con el SDK simulado y correctores deterministas
+# (respuestas de referencia aprueban, trampas suspenden). Los tests que necesitan la base
+# sintética importada en Personal OS (dependencia local) se saltan aquí y corren en local.
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Instalar (sin Personal OS)
+        run: |
+          uv venv
+          uv pip install "claude-agent-sdk>=0.2.182" "pytest>=9.2.0" "pytest-asyncio>=1.5.0" "ruff>=0.17.5"
+          uv pip install --no-deps -e .
+      - name: Lint
+        run: |
+          .venv/bin/ruff check .
+          .venv/bin/ruff format --check .
+      - name: Tests y correctores deterministas
+        run: .venv/bin/pytest -q
