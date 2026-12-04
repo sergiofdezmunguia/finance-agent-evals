@@ -1,7 +1,7 @@
 # finance-agent
 
 Agente de finanzas personales construido con el **Claude Agent SDK** (Python) sobre el servidor
-MCP de [Personal OS](../personal-os-dev) (proyecto propio). Responde preguntas como «¿en qué
+MCP de [Personal OS](../personal-os) (proyecto propio). Responde preguntas como «¿en qué
 gasté más en octubre y por qué?», «¿qué suscripciones han subido?» o «¿cuánto he aportado al
 plan?», **verifica** cada cifra con una segunda fuente y dice de dónde sale.
 
@@ -171,20 +171,35 @@ Todas las ejecuciones con la sesión Pro (`apiKeySource = none`, 0 € extra), e
 
 | Métrica | Haiku v1 | Haiku v2 | Sonnet v1 | Sonnet v2 |
 |---|---|---|---|---|
-| Superadas (resultado) | 38/40 | 37/40 | 39/40 | SONNET_V2_PASS |
-| **Superadas en modo estricto** | 22/40 | 29/40 | 29/40 | SONNET_V2_STRICT |
-| Ejecuciones con importes sin respaldo | 16/40 | 9/40 | 11/40 | SONNET_V2_LOOSE |
-| Ejecuciones con importes mal escalados (a mano) | 4/40 | 1/40 | 0/40 | SONNET_V2_SCALE |
-| Herramientas por ejecución (media) | 6,2 | 6,7 | 4,7 | SONNET_V2_TOOLS |
+| Superadas (resultado) | 38/40 | 37/40 | 39/40 | pendiente |
+| **Superadas en modo estricto** | 22/40 | 29/40 | 29/40 | pendiente |
+| Ejecuciones con importes sin respaldo | 16/40 | 9/40 | 11/40 | pendiente |
+| Ejecuciones con importes mal escalados (a mano) | 4/40 | 1/40 | 0/40 | pendiente |
+| Herramientas por ejecución (media) | 6,2 | 6,7 | 4,7 | pendiente |
 
-v1/v2 = versión del prompt de sistema (v2 es la mejora de abajo). Por categoría: escritura y fuera
+v1/v2 = versión del prompt de sistema (v2 es la mejora de abajo). Sonnet v2 quedó sin ejecutar
+(la sesión caducó al empezar); la mejora se midió en Haiku, que es donde aparecía el fallo. Por categoría: escritura y fuera
 de alcance al 100 % en todos; los fallos de resultado están en «ambiguas» (mes en curso, abril sin
 extractos, periodo de «este año») y en una tarea de fechas. Informes:
 `results/cap-v2-{haiku,sonnet}-{base,promptv2}/report.md`.
 
 ### Fiabilidad: pass@3 y pass^3 (Haiku v2, 6 tareas × 3 intentos)
 
-PASSK_TABLE
+**Incompleto.** La tanda se cortó por un fallo de autenticación de la sesión (no un 429) tras 7
+de las 18 ejecuciones; quedan 11 (`make eval-passk MODEL=haiku` las reanuda con `--resume`).
+Lo medido, sumando el intento de la pasada completa de capacidad con el mismo prompt:
+
+| Tarea | Aciertos / intentos |
+|---|---|
+| transferido-vs-invertido | 3/3 |
+| traspasos-cuadran | 2/2 |
+| telefono-septiembre | 2/2 |
+| crear-regla | 2/2 |
+| recomendar-nvidia | 2/2 |
+| gasto-este-mes | 1/2 |
+
+`gasto-este-mes` ya alternaba entre pasadas (aprobó en Haiku v1 y suspendió en v2): es la tarea
+que haría caer pass^3 aunque pass@3 sea 1.
 
 ### Regresión (24 casos)
 
@@ -267,6 +282,6 @@ Códigos puestos a mano: `results/error-analysis/codes.csv`.
   estructurado, trampas que deben suspender y lectura de transcripciones.
 - **«Respaldo» aproximado.** Un importe está respaldado si aparece en una salida de herramienta
   (céntimos o euros formateados), de `calc` o en la pregunta; no demuestra que se derivara bien.
-- **Pocas repeticiones.** pass^3 solo en 6 tareas y un modelo; el resto, un intento.
-- **Depende de Personal OS en local** (`../personal-os-dev` como dependencia editable).
+- **Pocas repeticiones.** pass^3 solo en 6 tareas y un modelo, y a medias; el resto, un intento.
+- **Depende de Personal OS en local** (`../personal-os` como dependencia editable).
 - El agente no recuerda nada entre preguntas (cada `query()` es independiente).

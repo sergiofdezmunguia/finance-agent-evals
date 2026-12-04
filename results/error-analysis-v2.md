@@ -121,7 +121,13 @@ Cómo leerlo:
   entre aprobar y suspender según el intento: es varianza, no efecto del cambio (ver pass^3).
 - No es gratis: algo más de llamadas a herramientas por pregunta.
 
-RESULTADOS_PENDIENTES
+### Regresión y fiabilidad
+
+- Regresión (24 casos, base) con prompt v2 en Haiku: 23/24, el mismo fallo que con v1
+  (`plan-cambio`, «desde agosto»). La mejora no rompe nada.
+- pass^3 en el subconjunto de 6 tareas: incompleto (7 de 18 ejecuciones antes de que caducara la
+  sesión). Con lo medido, 5 de 6 tareas aciertan siempre y `gasto-este-mes` alterna (1/2).
+- Sonnet con prompt v2: sin ejecutar.
 
 ## Qué haría después
 
