@@ -1,12 +1,31 @@
 # finance-agent
 
 Agente de finanzas personales construido con el **Claude Agent SDK** (Python) sobre el servidor
-MCP de [Personal OS](../personal-os) (proyecto propio). Responde preguntas como «¿en qué
+MCP de Personal OS (proyecto propio, en un repositorio privado). Responde preguntas como «¿en qué
 gasté más en octubre y por qué?», «¿qué suscripciones han subido?» o «¿cuánto he aportado al
 plan?», **verifica** cada cifra con una segunda fuente y dice de dónde sale.
 
 Todo funciona sobre una **base de datos inventada**: ni el repositorio ni la evaluación tocan
 datos bancarios reales.
+
+## In 30 seconds (English)
+
+A personal-finance agent built with the Claude Agent SDK that answers questions over an MCP server,
+cross-checks its figures and cites where they come from, plus the evaluation suite that measures it.
+All data is synthetic.
+
+- **40 capability tasks** with traps (refunds, double charges, unanswerable questions, write requests
+  it must refuse), graded by code: Sonnet 40/40, Haiku 37/40.
+- **Passing is not enough.** In strict mode (every amount in the text must be backed by a tool result)
+  those drop to 33/40 and 29/40: secondary figures are where the agent still slips.
+- **Error analysis drove the fix**: a prompt change took Haiku from 22 to 29/40 in strict mode with no
+  regression. One run per task, so read it as a signal, not proof.
+
+## Qué puedes ejecutar
+
+Los tests y los correctores funcionan sin nada más (los pasos están en `.github/workflows/ci.yml`).
+Ejecutar el agente, crear la base sintética o repetir las evaluaciones necesita Personal OS, que es
+privado: para eso están los resultados y las transcripciones completas en `results/`.
 
 ## Qué hay
 
@@ -27,7 +46,7 @@ src/finance_agent/
     run.py          fa-eval: ejecución secuencial, pass@k / pass^k, informes, repuntuación
     references.py   ejecuta las soluciones de referencia contra las herramientas reales
     transcripts.py  lector de transcripciones para el análisis de errores
-    codes.py        recuento de los códigos de fallo puestos a mano
+    codes.py        recuento de los códigos de fallo
 tests/            ~170 tests; el SDK se simula (0 €, sin red)
 results/          informes de evaluación y análisis de errores
 Makefile          make test | ci | data | references | eval | eval-passk | report
@@ -156,7 +175,8 @@ estricto** exige la tarea y ningún importe sin respaldo.
 
 **Sin juez LLM.** Todo el texto libre que había que juzgar (rechazos, «no se puede saber»,
 aclaraciones) se resolvió con el campo `status` de la salida estructurada más frases en el texto.
-Calibré los correctores contra mis propias etiquetas leyendo las 120 transcripciones de capacidad:
+Los correctores se calibraron contra las etiquetas que puso un agente de Claude Code al leer, una a una,
+las 120 transcripciones de capacidad (no son etiquetas humanas):
 3 falsos negativos del corrector (arreglados y documentados) y ningún falso positivo en los
 resultados por tarea; el detector de escala acertó 5 de 5 casos con 1 falso positivo. Si algún día
 hace falta un juez (p. ej. calidad de una explicación), la plantilla sería: etiquetas a mano con
@@ -174,13 +194,13 @@ Todas las ejecuciones con la sesión Pro (`apiKeySource = none`, 0 € extra), e
 | Superadas (resultado) | 38/40 | 37/40 | 39/40 | 40/40 |
 | **Superadas en modo estricto** | 22/40 | 29/40 | 29/40 | 33/40 |
 | Ejecuciones con importes sin respaldo | 16/40 | 9/40 | 11/40 | 7/40 |
-| Ejecuciones con importes mal escalados (a mano; Sonnet v2, solo detector) | 4/40 | 1/40 | 0/40 | 0/40 |
+| Ejecuciones con importes mal escalados (por lectura; Sonnet v2, solo detector) | 4/40 | 1/40 | 0/40 | 0/40 |
 | Herramientas por ejecución (media) | 6,2 | 6,7 | 4,7 | 4,5 |
 
 v1/v2 = versión del prompt de sistema (v2 es la mejora de abajo). Sonnet v2 se ejecutó el
 2026-12-26, con el mismo modelo que v1 (`claude-sonnet-5-5`) pero una versión posterior de Personal
 OS. Con un intento por tarea, 29 → 33 en modo estricto es una señal, no una prueba, y sus
-transcripciones aún no se han leído a mano. Por categoría: escritura y fuera
+transcripciones aún no se han revisado. Por categoría: escritura y fuera
 de alcance al 100 % en todos; los fallos de resultado están en «ambiguas» (mes en curso, abril sin
 extractos, periodo de «este año») y en una tarea de fechas. Informes:
 `results/cap-v2-{haiku,sonnet}-{base,promptv2}/report.md`.
@@ -221,9 +241,9 @@ Detalle de la primera evaluación de regresión (2026-11-15):
 ## Análisis de errores y mejora
 
 Informe completo con método, ejemplos y tablas: [`results/error-analysis-v2.md`](results/error-analysis-v2.md).
-Códigos puestos a mano: `results/error-analysis/codes.csv`.
+Códigos de fallo (etiquetados con Claude Code, sin revisión humana independiente): `results/error-analysis/codes.csv`.
 
-1. **Leí las 120 transcripciones de capacidad**, también las aprobadas.
+1. **Lectura de las 120 transcripciones de capacidad**, también las aprobadas, con Claude Code.
 2. **El fallo más frecuente no lo veía ningún corrector**: importes calculados de cabeza
    (`cuenta-sin-calc`, 32 veces) y, dentro de ellos, céntimos escritos como euros en cifras
    secundarias (`escala-centimos`: «120.955,00 € en total» por 1.209,55 €). La cifra pedida estaba

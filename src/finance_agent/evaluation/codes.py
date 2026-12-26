@@ -1,4 +1,4 @@
-"""Cuenta los códigos de fallo puestos a mano (`results/error-analysis/codes.csv`).
+"""Cuenta los códigos de fallo puestos leyendo transcripciones (`results/error-analysis/codes.csv`).
 
 uv run python -m finance_agent.evaluation.codes
 """

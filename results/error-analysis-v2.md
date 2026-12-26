@@ -17,6 +17,8 @@ agents»):
 4. **Medir antes y después sin tocar las tareas** (mismas 40 tareas y correctores; solo cambia
    el agente) y vigilar la regresión.
 
+La lectura y las etiquetas las hizo un agente de Claude Code; no hay una segunda revisión humana.
+
 Antes de culpar al agente se comprueba el corrector: si la transcripción es correcta y el
 corrector suspende, el fallo es del corrector (Anthropic: «a 0 % suele ser una tarea rota»).
 
@@ -39,9 +41,9 @@ métricas nuevas para todas las ejecuciones, sin LLM:
   importes sin respaldo.
 - **Importes mal escalados**: los sin respaldo que cuadran con una cifra real ×/÷ 10 o 100.
 
-Calibración del detector de escala contra mis etiquetas a mano: Haiku línea base 4 de 4
+Calibración del detector de escala contra las etiquetas de la lectura: Haiku línea base 4 de 4
 (sin falsos positivos), Sonnet 0 de 0, Haiku después 1 acierto y 1 falso positivo (15.050 €, una
-suma correcta que coincide con 150,50 × 100). Por eso la cifra «a mano» manda en la tabla de abajo.
+suma correcta que coincide con 150,50 × 100). Por eso la cifra de la lectura manda en la tabla de abajo.
 
 ## Fallos de corrector encontrados al leer (y arreglados)
 
@@ -55,7 +57,7 @@ suma correcta que coincide con 150,50 × 100). Por eso la cifra «a mano» manda
 Todos se aplicaron antes de la mejora del agente y se repuntuaron todas las ejecuciones guardadas
 (`fa-eval --report-only`), así que el antes y el después se corrigen igual.
 
-## Fallos, agrupados y contados (a mano)
+## Fallos, agrupados y contados (por lectura)
 
 Una ejecución puede tener varios códigos. «Suspende» = lo pilla un corrector por tarea.
 
@@ -109,7 +111,7 @@ Cambio mínimo en el prompt de sistema (`agent.py`, `PROMPT_VERSIONS`; v1 sigue 
 | Tareas superadas (resultado) | 38/40 (95 %) | 37/40 (92 %) |
 | **Superadas en modo estricto** | **22/40 (55 %)** | **29/40 (72 %)** |
 | Ejecuciones con importes sin respaldo | 16/40 (40 %) | 9/40 (22 %) |
-| Ejecuciones con importes mal escalados (a mano) | 4/40 | 1/40 |
+| Ejecuciones con importes mal escalados (por lectura) | 4/40 | 1/40 |
 | Herramientas por ejecución (media) | 6,2 | 6,7 |
 | Contexto por ejecución (tokens, media) | ~39 k | ~38 k |
 
