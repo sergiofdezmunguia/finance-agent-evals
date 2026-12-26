@@ -777,6 +777,10 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
+analisis = [
+    { name = "arch", specifier = ">=7.0" },
+    { name = "statsmodels", specifier = ">=0.14" },
+]
 dev = [
     { name = "import-linter", specifier = ">=2.1" },
     { name = "pytest", specifier = ">=8.3" },

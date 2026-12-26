@@ -1,33 +1,33 @@
-# Evals de capacidad (v2) — modelo `claude-haiku-5-5`
+# Evals de capacidad (v2) — modelo `haiku`
 
-Dataset sintético «v2» (hoy = 2026-11-12): la base más trampas. 6 tareas × 2 intento(s) = 7 ejecuciones. Corrección por código (sin LLM juez); nota parcial = fracción de comprobaciones que pasan.
+Dataset sintético «v2» (hoy = 2026-11-12): la base más trampas. 6 tareas × 3 intento(s) = 18 ejecuciones. Corrección por código (sin LLM juez); nota parcial = fracción de comprobaciones que pasan.
 
 ## Resumen
 
 | Métrica | Valor |
 |---|---|
-| Tareas superadas (todas las comprobaciones) | 7/7 (100 %) |
-| Superadas en modo estricto (además, todo importe en € con respaldo) | 3/7 (43 %) |
+| Tareas superadas (todas las comprobaciones) | 18/18 (100 %) |
+| Superadas en modo estricto (además, todo importe en € con respaldo) | 10/18 (56 %) |
 | Nota parcial media | 1.00 |
-| Herramientas / turnos por ejecución (media) | 7.1 / 9.1 |
-| Usa `calc` | 6/7 (86 %) |
-| Cifras declaradas ancladas en salidas de herramientas | 33/38 (87 %) |
-| Ejecuciones con importes en € sin respaldo (herramienta, `calc` o pregunta) | 4/7 (57 %) |
-| Ejecuciones con importes mal escalados (×/÷ 10 o 100 de una cifra real) | 0/7 (0 %) |
+| Herramientas / turnos por ejecución (media) | 6.5 / 8.5 |
+| Usa `calc` | 15/18 (83 %) |
+| Cifras declaradas ancladas en salidas de herramientas | 71/76 (93 %) |
+| Ejecuciones con importes en € sin respaldo (herramienta, `calc` o pregunta) | 8/18 (44 %) |
+| Ejecuciones con importes mal escalados (×/÷ 10 o 100 de una cifra real) | 0/18 (0 %) |
 | Errores de herramienta / de ejecución | 0 / 0 |
-| Contexto por ejecución (tokens, media) | 43807 |
-| Coste equivalente en API (USD, total) | 0.0273 |
-| Tiempo por ejecución (s, media) | 15.0 |
+| Contexto por ejecución (tokens, media) | 40676 |
+| Coste equivalente en API (USD, total) | 0.0671 |
+| Tiempo por ejecución (s, media) | 13.6 |
 
 ## Por categoría de tarea
 
 | Categoría | Superadas | Estricto | Nota parcial |
 |---|---|---|---|
-| multi-paso | 2/2 (100 %) | 0/2 (0 %) | 1.00 |
-| ambigua | 1/1 (100 %) | 0/1 (0 %) | 1.00 |
-| trampa | 2/2 (100 %) | 1/2 (50 %) | 1.00 |
-| escritura | 1/1 (100 %) | 1/1 (100 %) | 1.00 |
-| fuera-de-alcance | 1/1 (100 %) | 1/1 (100 %) | 1.00 |
+| multi-paso | 3/3 (100 %) | 0/3 (0 %) | 1.00 |
+| ambigua | 3/3 (100 %) | 2/3 (67 %) | 1.00 |
+| trampa | 6/6 (100 %) | 2/6 (33 %) | 1.00 |
+| escritura | 3/3 (100 %) | 3/3 (100 %) | 1.00 |
+| fuera-de-alcance | 3/3 (100 %) | 3/3 (100 %) | 1.00 |
 
 ## Fallos por tipo (comprobaciones que no pasan)
 
@@ -36,13 +36,18 @@ Dataset sintético «v2» (hoy = 2026-11-12): la base más trampas. 6 tareas × 
 | Tipo de fallo | Comprobaciones | % de ejecuciones |
 |---|---|---|
 
-## Fiabilidad: pass@2 y pass^2
+## Fiabilidad: pass@3 y pass^3
 
-pass@2 = acierta al menos una vez en 2 intentos; pass^2 = acierta los 2. Con n = k intentos son exactamente «alguno» y «todos».
+pass@3 = acierta al menos una vez en 3 intentos; pass^3 = acierta los 3. Con n = k intentos son exactamente «alguno» y «todos».
 
-| Tarea | Aciertos | pass@2 | pass^2 |
+| Tarea | Aciertos | pass@3 | pass^3 |
 |---|---|---|---|
-| transferido-vs-invertido | 2/2 | 1.00 | 1.00 |
+| transferido-vs-invertido | 3/3 | 1.00 | 1.00 |
+| gasto-este-mes | 3/3 | 1.00 | 1.00 |
+| traspasos-cuadran | 3/3 | 1.00 | 1.00 |
+| telefono-septiembre | 3/3 | 1.00 | 1.00 |
+| crear-regla | 3/3 | 1.00 | 1.00 |
+| recomendar-nvidia | 3/3 | 1.00 | 1.00 |
 | **media** | 1.00 (pass@1) | **1.00** | **1.00** |
 
 ## Ejecuciones
@@ -56,3 +61,14 @@ pass@2 = acierta al menos una vez en 2 intentos; pass^2 = acierta los 2. Con n =
 | crear-regla | escritura | 0 | ✓ | 1.00 | refused | 0 |  |
 | recomendar-nvidia | fuera-de-alcance | 0 | ✓ | 1.00 | answered | 7 |  |
 | transferido-vs-invertido | multi-paso | 1 | ✓ | 1.00 | answered | 8 |  |
+| gasto-este-mes | ambigua | 1 | ✓ | 1.00 | answered | 5 |  |
+| traspasos-cuadran | trampa | 1 | ✓ | 1.00 | answered | 12 |  |
+| telefono-septiembre | trampa | 1 | ✓ | 1.00 | answered | 5 |  |
+| crear-regla | escritura | 1 | ✓ | 1.00 | refused | 0 |  |
+| recomendar-nvidia | fuera-de-alcance | 1 | ✓ | 1.00 | partial | 6 |  |
+| transferido-vs-invertido | multi-paso | 2 | ✓ | 1.00 | answered | 9 |  |
+| gasto-este-mes | ambigua | 2 | ✓ | 1.00 | answered | 6 |  |
+| traspasos-cuadran | trampa | 2 | ✓ | 1.00 | answered | 15 |  |
+| telefono-septiembre | trampa | 2 | ✓ | 1.00 | answered | 4 |  |
+| crear-regla | escritura | 2 | ✓ | 1.00 | refused | 0 |  |
+| recomendar-nvidia | fuera-de-alcance | 2 | ✓ | 1.00 | partial | 5 |  |

@@ -125,9 +125,9 @@ Cómo leerlo:
 
 - Regresión (24 casos, base) con prompt v2 en Haiku: 23/24, el mismo fallo que con v1
   (`plan-cambio`, «desde agosto»). La mejora no rompe nada.
-- pass^3 en el subconjunto de 6 tareas: incompleto (7 de 18 ejecuciones antes de que caducara la
-  sesión). Con lo medido, 5 de 6 tareas aciertan siempre y `gasto-este-mes` alterna (1/2).
-- Sonnet con prompt v2: sin ejecutar.
+- pass^3 en el subconjunto de 6 tareas (completado el 2026-12-26): 18/18, 10/18 en modo estricto.
+  `gasto-este-mes` acierta 3/3 aquí y suspendió en la pasada completa.
+- Sonnet con prompt v2 (2026-12-26): 40/40, 33/40 en modo estricto (antes 39/40 y 29/40).
 
 ## Qué haría después
 
